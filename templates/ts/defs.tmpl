@@ -1,0 +1,144 @@
+{# TypeScript names and types for layout nodes. #}
+{#
+   Declaration i is node i of gen.input.layout.types, and gen.input.nodes[i] has a node's path and the
+   names of its fields, cases or flags. An alias or a refinement reads as the node at its end, and an
+   import stub as the declaration of the import that it stands for.
+#}
+{% define nd() %}{{ size(gen.input.schema.declarations) }}{% end %}
+{% define key(i: s64) %}{{ gen.input.schema.declarations.map(k, k)[i] }}{% end %}
+{% define kind(i: s64) %}{{ string(gen.input.layout.types[i].kind) }}{% end %}
+{% define end(i: s64) %}{{ string(gen.input.nodes[i].end) }}{% end %}
+{# The import's declaration that stub i stands for, or "" if i is not an import stub. #}
+{% define stub(i: s64) %}{% let s = gen.input.layout.types[i].shape %}{{ has(s.base)
+    && has(s.base.import)
+    ? "$" + gen.input.links[int(s.base.import.from)].alias + "." + pascal(gen.input.nodes[i].target)
+    : "" }}{% end %}
+{# Whether node i has a class of its own. #}
+{% define isstruct(i: s64) %}{% let t = gen.input.layout.types[i] %}{{ gen.input.nodes[i].path != ""
+    && !has(t.shape.base)
+    && t.kind in ["record", "tuple", "variant", "result"]
+    && !gen.input.nodes[i].entry
+    ? "y"
+    : "" }}{% end %}
+{# Whether node i is an enum, a flags type or a trusted type of its own. #}
+{% define issmall(i: s64) %}{% let t = gen.input.layout.types[i] %}{{ gen.input.nodes[i].path != ""
+    && !has(t.shape.base)
+    && t.kind in ["enum", "flags", "trusted"]
+    ? "y"
+    : "" }}{% end %}
+{% define iscontainer(i: s64) %}{% let t = gen.input.layout.types[i] %}{{ !has(t.shape.base)
+    && t.kind in ["list", "option", "box", "map"]
+    ? "y"
+    : "" }}{% end %}
+{# The name of a node with a type of its own: its declared name, or its path, with "value" after it if that is a declared name. #}
+{% define sname(i: s64) %}{% let p = gen.input.nodes[i].path %}{{ i < int(nd())
+    ? pascal(key(i))
+    : pascal(p in gen.input.schema.declarations ? p + ".value" : p) }}{% end %}
+{# Whether node i is a scalar that is its own type. #}
+{% define isprimitive(i: s64) %}{{ gen.input.layout.types[i].kind in ["bool", "s8", "u8", "s16", "u16",
+    "s32", "u32", "s64", "u64", "f32", "f64", "char", "string"]
+    ? "y"
+    : "" }}{% end %}
+{# The type that names node i: what a List of it takes. #}
+{% define ttype(n: s64) %}{% let i = int(end(n)) %}{% let k = kind(i) %}{{ stub(i) != ""
+    && isprimitive(i) == ""
+    ? stub(i)
+    : k == "bool"
+    ? "boolean"
+    : k == "string"
+    ? "$.Str"
+    : isprimitive(i) != ""
+    ? "$." + k.upperAscii().replace("CHAR", "Char")
+    : i < int(nd()) || iscontainer(i) == ""
+    ? sname(i)
+    : container(i) }}{% end %}
+{# The type of the container i, whatever its name. #}
+{% define container(i: s64) %}{% let t = gen.input.layout.types[i] %}{% let e = int(t.shape.elem.type) %}{{ t.kind == "list"
+    ? "$." + (t.shape.elem.len > 0u ? "FixedList" : "List") + "<" + ttype(e) + ">"
+    : t.kind == "option"
+    ? "$.Option<" + ttype(e) + ">"
+    : t.kind == "box"
+    ? "$.Box<" + ttype(e) + ">"
+    : "$.MapView<" + ttype(int(gen.input.layout.types[e].shape.record.fields[0].type)) + ", "
+        + ttype(int(gen.input.layout.types[e].shape.record.fields[1].type)) + ">" }}{% end %}
+{# The type that a field of node n reads as. #}
+{% define rtype(n: s64) %}{% let k = kind(n) %}{{ k in ["bool", "string"]
+    ? (k == "bool" ? "boolean" : "string")
+    : k == "char"
+    ? "string"
+    : k in ["s64", "u64"]
+    ? "bigint"
+    : isprimitive(n) != ""
+    ? "number"
+    : ttype(n) }}{% end %}
+{# The type that a field of node n is set to. #}
+{% define wtype(n: s64) %}{{ kind(n) == "string"
+    ? "$.Str"
+    : kind(n) == "trusted"
+    ? ttype(n) + "Ref"
+    : stub(int(end(n))) != "" && kind(n) == "list"
+    ? "$.Write<" + ttype(n) + ">"
+    : rtype(n) }}{% end %}
+{# Whether a field of node n is stored inline, and written through what it reads as. #}
+{% define inline(n: s64) %}{% let t = gen.input.layout.types[int(end(n))] %}{{ t.kind in ["record",
+    "tuple", "variant", "result", "option"]
+    || t.kind == "list" && gen.input.nodes[n].len > 0u
+    ? "y"
+    : "" }}{% end %}
+{# The runtime type of node n where every type of the module has its value. #}
+{% define texpr(n: s64) %}{% let i = int(end(n)) %}{{ isprimitive(i) != ""
+    ? "$." + kind(i)
+    : stub(i) != ""
+    ? stub(i)
+    : i < int(nd()) || iscontainer(i) == ""
+    ? sname(i)
+    : "$" + string(i) }}{% end %}
+{# The runtime type of node n in the initializer of the container at, which names a container that is initialized after it through a func. #}
+{% define tinit(n: s64, at: s64) %}{% let i = int(end(n)) %}{{ iscontainer(i) != "" && i <= at
+    ? "$.lazy(() => " + texpr(i) + ")"
+    : texpr(i) }}{% end %}
+{# The runtime type of the container i, made. #}
+{% define cinit(i: s64) %}{% let t = gen.input.layout.types[i] %}{% let e = int(t.shape.elem.type) %}{{ t.kind == "list"
+    && t.shape.elem.len > 0u
+    ? "$.fixed(" + tinit(e, i) + ", " + string(t.shape.elem.len) + ")"
+    : t.kind == "map"
+    ? "$.map(" + tinit(int(gen.input.layout.types[e].shape.record.fields[0].type), i) + ", "
+        + tinit(int(gen.input.layout.types[e].shape.record.fields[1].type), i) + ")"
+    : "$." + string(t.kind) + "(" + tinit(e, i) + ")" }}{% end %}
+{# The type of the runtime type of the container i. #}
+{% define ctype(i: s64) %}{% let t = gen.input.layout.types[i] %}{% let e = int(t.shape.elem.type) %}{{ t.kind == "list"
+    && t.shape.elem.len == 0u
+    ? "$.ListType<" + ttype(e) + ">"
+    : t.kind == "box"
+    ? "$.BoxType<" + ttype(e) + ">"
+    : t.kind == "map"
+    ? "$.MapType<" + ttype(int(gen.input.layout.types[e].shape.record.fields[0].type)) + ", "
+        + ttype(int(gen.input.layout.types[e].shape.record.fields[1].type)) + ">"
+    : (t.kind == "list" ? "$.Field<" : "$.Type<") + container(i) + ">" }}{% end %}
+{# The DataView accessor of the number i, without its get or set, or "". #}
+{% define accessor(i: s64) %}{{ {"u8": "Uint8", "s8": "Int8", "u16": "Uint16", "s16": "Int16",
+    "u32": "Uint32", "s32": "Int32", "u64": "BigUint64", "s64": "BigInt64", "f32": "Float32",
+    "f64": "Float64"}[?kind(i)].orValue("") }}{% end %}
+{% define little(i: s64) %}{{ kind(i) in ["u8", "s8"] ? "" : ", true" }}{% end %}
+{# The offset o in a value. #}
+{% define at(o: u64) %}{{ "this.$offset" + (o == 0u ? "" : " + " + string(o)) }}{% end %}
+{# Reading the node n at offset o of a value. #}
+{% define rv(n: s64, o: u64) %}{{ kind(n) == "bool"
+    ? "this.$arena.data.getUint8(" + at(o) + ") !== 0"
+    : accessor(n) != ""
+    ? "this.$arena.data.get" + accessor(n) + "(" + at(o) + little(n) + ")"
+    : texpr(n) + ".read(this.$arena, " + at(o) + ")" }}{% end %}
+{# Writing x, what a field of node n is set to, at offset o of a value. #}
+{% define wv(n: s64, o: u64) %}{{ kind(n) == "bool"
+    ? "this.$arena.data.setUint8(" + at(o) + ", x ? 1 : 0)"
+    : accessor(n) != ""
+    ? "this.$arena.data.set" + accessor(n) + "(" + at(o) + ", x" + little(n) + ")"
+    : texpr(n) + ".write(this.$arena, " + at(o) + ", x)" }}{% end %}
+{# s as a doc comment after ind: on one line, or a line for each of its lines. #}
+{% define doc(ind: string, s: string) %}{% let t = s.replace("*/", "*\\/") %}{{ t.contains("\n")
+    ? ind + "/**\n" + t.split("\n").map(l, ind + (l == "" ? " *" : " * " + l)).join("\n") + "\n" + ind + " */"
+    : ind + "/** " + t + " */" }}{% end %}
+{# The text d, or if it is empty s. #}
+{% define docor(d: string, s: string) %}{{ d == "" ? s : d }}{% end %}
+{# Every name the module declares, a line each: the name, a tab, and what it is of. #}
+{% define names() %}{% for i, k in gen.input.schema.declarations.map(k, k) %}{% let t = gen.input.layout.types[i] %}{% let q = strings.quote(k) %}{% if t.kind == "interface" %}{{ pascal(k) + "\tinterface " + q + "\n" }}{{ "implement" + pascal(k) + "\tthe implementation of " + q + "\n" }}{{ pascal(k) + "Client\tthe client of " + q + "\n" }}{% elif !(t.kind in ["rule", "world"]) %}{{ pascal(k) + "\ttype " + q + "\n" }}{% if !has(t.shape.base) && t.kind == "trusted" %}{{ pascal(k) + "Ref\tthe handle of " + q + "\n" }}{% end %}{% end %}{% end %}{% for i, _ in gen.input.layout.types %}{{ i >= int(nd()) && (isstruct(i) != "" || issmall(i) != "") ? sname(i) + "\tthe " + kind(i) + " at " + strings.quote(gen.input.nodes[i].path) + "\n" : "" }}{% end %}{% end %}

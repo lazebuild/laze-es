@@ -1,0 +1,6 @@
+{
+  "$schema": "laze:schema",
+  "$package": "laze:consts",
+  "$use": { "gen": "laze:generator" },
+  "consts": { "$type": "world", "imports": ["gen.input"], "exports": ["gen.generator"] }
+}

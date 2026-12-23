@@ -1,0 +1,4 @@
+.laze/
+node_modules/
+test/.gen-*/
+dist/

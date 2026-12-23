@@ -1,0 +1,102 @@
+/**
+ * Typed values in an arena, read and written in place.
+ *
+ * Generated code imports this module and gives a class for each record, tuple, variant and result of
+ * a schema. See the README for a tour.
+ *
+ * @module
+ */
+export { Arena, MAX_LIST_BYTES, MAX_SIZE, RESERVED, View } from "./arena.ts";
+export { ListBuilder, MapBuilder } from "./builder.ts";
+export { copy, copyAt } from "./copy.ts";
+export { TooLargeError, ValidateError } from "./errors.ts";
+export { Limits, MAX_DEPTH, MAX_LIMIT_BYTES, type Limit, type Spent } from "./limits.ts";
+export {
+  argKind,
+  at,
+  bind,
+  BindError,
+  Call,
+  CallError,
+  checkScalar,
+  Client,
+  decode,
+  encode,
+  implement,
+  Interface,
+  MAX_HEIGHT,
+  reader,
+  returns,
+  writer,
+  type Arg,
+  type ArgKind,
+  type Bound,
+  type Handle,
+  type Implementation,
+  type Member,
+  type Need,
+  type Param,
+  type Scalar,
+  type Sink,
+  type Source,
+  type Values,
+} from "./link.ts";
+export { declared, fromBase64, link, type DeclaredType, type Linked, type LinkedType, type Value } from "./linked.ts";
+export {
+  bool,
+  box,
+  Box,
+  caseOf,
+  char,
+  charOf,
+  Entry,
+  enumOf,
+  f32,
+  f64,
+  fixed,
+  FixedList,
+  flagsOf,
+  lazy,
+  list,
+  List,
+  map,
+  MapView,
+  option,
+  Option,
+  s16,
+  s32,
+  s64,
+  s8,
+  scalarValue,
+  Str,
+  string,
+  Struct,
+  Trusted,
+  u16,
+  u32,
+  u64,
+  u8,
+  type As,
+  type BoxType,
+  type Char,
+  type EntryType,
+  type EnumType,
+  type F32,
+  type F64,
+  type Field,
+  type FlagsType,
+  type ListType,
+  type MapType,
+  type Read,
+  type S16,
+  type S32,
+  type S64,
+  type S8,
+  type Type,
+  type U16,
+  type U32,
+  type U64,
+  type U8,
+  type Write,
+} from "./types.ts";
+export { validate } from "./validate.ts";

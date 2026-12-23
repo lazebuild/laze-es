@@ -1,0 +1,42 @@
+{
+  "name": "@lazebuild/laze",
+  "version": "0.1.0-rc.1",
+  "description": "Bounded, typed values, read and written in place",
+  "homepage": "https://laze.build",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lazebuild/laze-es.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./json": "./dist/json.js",
+    "./schema": "./dist/schema.js",
+    "./program": "./dist/program.js",
+    "./html": "./dist/html.js",
+    "./liblaze.wasm": "./dist/liblaze.wasm",
+    "./liblazec.wasm": "./dist/liblazec.wasm"
+  },
+  "files": [
+    "dist",
+    "LICENSE-THIRD-PARTY",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.wasm dist/",
+    "prepack": "npm run build",
+    "bench": "node bench/views.ts && node bench/codec.ts && node bench/rules.ts && node bench/html.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test 'test/**/*.test.ts'",
+    "gen": "node tools/gen.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

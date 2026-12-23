@@ -1,0 +1,24 @@
+{# The TypeScript names of schema names. #}
+{% define digit(c: string) %}{{ c >= "0" && c <= "9" ? "y" : "" }}{% end %}
+{# A path in PascalCase: each name capitalized, "[]" as Item, and "_" between two digits. #}
+{% define pascal(s: string) %}{% let ws = s.replace("[]", ".item.").split(".").filter(w,
+    w != "") %}{% for i, w in ws %}{{ i > 0
+    && digit(ws[i - 1].substring(size(ws[i - 1]) - 1)) != ""
+    && digit(w.charAt(0)) != ""
+    ? "_"
+    : "" }}{{ w.charAt(0).upperAscii() + w.substring(1) }}{% end %}{% end %}
+{# A property or method. A class can't have an accessor of the plain name "constructor". #}
+{% define prop(s: string) %}{{ s == "constructor" ? "[\"constructor\"]" : s }}{% end %}
+{# A param of a func, with a result or not: "_" after a word that can't be one, and after a name the generated code uses. #}
+{% define pname(s: string, result: bool) %}{{ result && s in ["arena", "out"] || s in ["break", "case", "catch", "class", "const", "continue",
+    "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally",
+    "for", "function", "if", "import", "in", "instanceof", "new", "null", "return", "super",
+    "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with",
+    "implements", "interface", "let", "package", "private", "protected", "public", "static",
+    "yield", "await", "arguments", "eval", "call"]
+    ? s + "_"
+    : s }}{% end %}
+{# The file name of the code of the package p, without its extension: its name, without a version. #}
+{% define module(p: string) %}{{ p.split(":")[1].split("@")[0] }}{% end %}
+{# Where the code of the package m uses is: where -L put it, or beside this file. #}
+{% define location(m: gen.link) %}{{ m.link != "" ? m.link : "./" + module(m.package) + ".ts" }}{% end %}

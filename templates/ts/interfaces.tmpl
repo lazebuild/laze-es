@@ -1,0 +1,155 @@
+{# The code of a package's interfaces (laze spec/interface.md). Per interface: its $.Interface and the
+   TypeScript interface of host code, which share a name, a func that makes an implementation from host
+   code, and a typed client over any implementation. #}
+{% define interfaces() %}
+    {% for k, x in gen.input.layout.interfaces %}
+        {% let i = int(x.node) %}
+        {% let q = strings.quote(key(i)) %}
+        {% let n = pascal(key(i)) %}
+        {% let docs = gen.input.nodes[i].docs %}
+
+{{ doc("", "Host code of the interface " + q + "." + more(gen.input.nodes[i].doc)) }}
+export interface {{ n }} {
+        {% for j, m in x.members %}
+            {% if j > 0 %}
+
+            {% end %}
+{{ doc("  ", "The " + string(m.kind) + " " + strings.quote(m.name) + "." + more(docs[j])
+    + (m.type.hasValue() && arg(int(m.type.value())) != "scalar"
+        ? (inline(int(m.type.value())) != ""
+            ? "\n\nIt writes its result to `out`, and allocates what the result points to in `out.$view.arena`."
+            : "\n\nIt allocates its result in `arena`.")
+        : "")) }}
+  {{ m.name }}({{ (m.params.map(p, pname(p.name, m.type.hasValue()) + ": " + argtype(int(p.type))) + (!m.type.hasValue()
+      || arg(int(m.type.value())) == "scalar"
+      ? []
+      : inline(int(m.type.value())) != ""
+      ? ["out: " + ttype(int(m.type.value()))]
+      : ["arena: $.Arena"])).join(", ") }}): {{ !m.type.hasValue()
+      || inline(int(m.type.value())) != ""
+      ? "void"
+      : wtype(int(m.type.value())) }};
+        {% end %}
+}
+
+{{ doc("", "The interface " + q + ".") }}
+export const {{ n }} = new $.Interface(compiled, {{ k }});
+
+{{ doc("", "An implementation of the interface " + q + " that calls `host`, once it has checked the arguments.") }}
+export function implement{{ n }}(host: {{ n }}): $.Implementation {
+  return $.implement({{ n }}, [
+        {% for j, m in x.members %}
+            {% let r = m.type.hasValue() ? int(m.type.value()) : 0 %}
+            {% let hs = m.params.map(p, hostarg(int(p.type), "args[" + string(index(m.params.map(q, q.name), p.name)) + "]!.value")) %}
+            {% let f = "host." + m.name %}
+            {% if !m.type.hasValue() %}
+    ({{ size(hs) > 0 ? "args" : "" }}) => ({{ f }}({{ hs.join(", ") }}), 0),
+            {% elif arg(r) == "scalar" %}
+    ({{ size(hs) > 0 ? "args" : "" }}) => {{ bits(r, f + "(" + hs.join(", ") + ")") }},
+            {% elif inline(r) != "" %}
+    ({{ size(hs) > 0 ? "args" : "_" }}, call) => ({{ f }}({{ (hs + ["call.out.new(" + texpr(r) + ")"]).join(", ") }}), 0),
+            {% else %}
+    ({{ size(hs) > 0 ? "args" : "_" }}, call) => $.returns(call, {{ texpr(r) }}, (out) => {{ f }}({{ (hs + ["out"]).join(", ") }})),
+            {% end %}
+        {% end %}
+  ]);
+}
+
+{{ doc("", "A typed client of the interface " + q + ", over any implementation of it.\n\nA result in memory is in `call.out`, until the next call with `call`.") }}
+export class {{ n }}Client extends $.Client {
+  constructor(implementation: $.Implementation) {
+    super({{ n }}, implementation);
+  }
+        {% for j, m in x.members %}
+            {% let r = m.type.hasValue() ? int(m.type.value()) : 0 %}
+            {% let call = "this.$call(" + string(j) + ", [" + m.params.map(p, clientarg(int(p.type), pname(p.name, m.type.hasValue()))).join(", ") + "], call)" %}
+
+{{ doc("  ", (m.kind == "func" ? "Calls the func " : "Reads the value ") + strings.quote(m.name) + "." + more(docs[j])) }}
+  {{ prop(m.name) }}({{ (m.params.map(p, pname(p.name, m.type.hasValue()) + ": " + argtype(int(p.type)))
+      + ["call: $.Call"]).join(", ") }}): {{ !m.type.hasValue()
+      ? "void"
+      : arg(r) == "bytes"
+      ? "globalThis.Uint8Array"
+      : rtype(r) }} {
+            {% if !m.type.hasValue() %}
+    {{ call }};
+            {% elif arg(r) == "scalar" %}
+    return {{ fromBits(r, call) }};
+            {% else %}
+    {{ call }};
+    return {{ texpr(r) }}.read(call.out, $.RESERVED){{ arg(r) == "bytes" ? ".bytes()" : "" }};
+            {% end %}
+  }
+        {% end %}
+}
+    {% end %}
+{% end %}
+{# The $doc d, if there is one, as another paragraph. #}
+{% define more(d: string) %}{{ d == "" ? "" : "\n\n" + d }}{% end %}
+{# How a value of node n passes in a call. #}
+{% define arg(n: s64) %}{{ gen.input.nodes[n].arg }}{% end %}
+{# The node of what a sink of values, node n, takes. #}
+{% define valueof(n: s64) %}{{ string(gen.input.layout.types[int(end(n))].shape.elem.type) }}{% end %}
+{# Whether the code of the interfaces is all that could name the anonymous container i, and doesn't: a param of bytes, or what a sink takes that is not inline. #}
+{% define unnamed(i: s64) %}{{ arg(i) == "bytes" && gen.input.layout.interfaces.exists(x,
+    x.members.exists(m, m.params.exists(p, int(p.type) == i)))
+    || inline(i) == "" && gen.input.layout.types.exists(t,
+        t.kind in ["sink", "source"] && int(t.shape.elem.type) == i)
+    ? "y"
+    : "" }}{% end %}
+{# The TypeScript type of a param of node n. #}
+{% define argtype(n: s64) %}{% let a = arg(n) %}{{ a == "bytes"
+    ? "globalThis.Uint8Array"
+    : a == "sink"
+    ? "$.Sink"
+    : a == "source"
+    ? "$.Source"
+    : a == "values"
+    ? (inline(int(valueof(n))) != "" ? "(value: " + ttype(int(valueof(n))) + ") => void" : "$.Values")
+    : rtype(n) }}{% end %}
+{# What host code takes for the value x of an argument of node n. #}
+{% define hostarg(n: s64, x: string) %}{% let a = arg(n) %}{{ a == "scalar"
+    ? fromBits(n, "(" + x + " as $.Scalar)")
+    : a == "text"
+    ? (kind(n) == "string"
+        ? "$.decode(" + x + " as globalThis.Uint8Array)"
+        : ttype(n) + ".knownToSatisfyContract($.decode(" + x + " as globalThis.Uint8Array))")
+    : a == "bytes"
+    ? x + " as globalThis.Uint8Array"
+    : a == "sink"
+    ? x + " as $.Sink"
+    : a == "source"
+    ? x + " as $.Source"
+    : a == "values"
+    ? (inline(int(valueof(n))) != "" ? "$.writer(" + x + " as $.Values)" : x + " as $.Values")
+    : inline(n) != ""
+    ? "$.at(" + texpr(n) + ", " + x + " as $.View)"
+    : texpr(n) + ".of(" + x + " as " + (kind(n) == "box" ? "$.View" : "$.Handle") + ")" }}{% end %}
+{# The argument of node n that a client makes from x. #}
+{% define clientarg(n: s64, x: string) %}{% let a = arg(n) %}{{ a == "scalar"
+    ? "{ kind: \"scalar\", value: " + bits(n, x) + " }"
+    : a == "text"
+    ? "{ kind: \"text\", value: $.encode(" + x + (kind(n) == "string" ? "" : ".toString()") + ") }"
+    : a == "values" && inline(int(valueof(n))) != ""
+    ? "{ kind: \"values\", value: $.reader(" + texpr(int(valueof(n))) + ", " + x + ") }"
+    : a != "value"
+    ? "{ kind: " + strings.quote(a) + ", value: " + x + " }"
+    : inline(n) != ""
+    ? "{ kind: \"value\", value: " + x + ".$view }"
+    : "{ kind: " + (kind(n) == "box" ? "\"box\"" : "\"list\"") + ", value: " + x + " }" }}{% end %}
+{# The $.Scalar of x, what a field of the scalar node n is set to. #}
+{% define bits(n: s64, x: string) %}{% let k = kind(n) %}{{ k == "bool"
+    ? "(" + x + " ? 1 : 0)"
+    : k == "char"
+    ? "$.scalarValue(" + x + ")"
+    : k == "enum"
+    ? texpr(n) + ".indexOf(" + x + ")"
+    : x }}{% end %}
+{# What a field of the scalar node n reads as, from its $.Scalar x. #}
+{% define fromBits(n: s64, x: string) %}{% let k = kind(n) %}{{ k == "bool"
+    ? x + " === 1"
+    : k == "char"
+    ? "$.charOf(" + x + " as number)"
+    : k == "enum"
+    ? texpr(n) + ".at(" + x + " as number)"
+    : x + " as " + (k in ["s64", "u64"] ? "bigint" : "number") }}{% end %}

@@ -1,0 +1,40 @@
+{
+  "$schema": "laze:schema",
+  "$package": "example:shapes",
+  "code": { "$type": "enum", "cases": ["notFound", "internal"] },
+  "perms": { "$type": "flags", "flags": ["read", "write"] },
+  "book": {
+    "$type": "record",
+    "title": "string",
+    "price": "u32",
+    "tags": { "$type": "list", "of": "string" }
+  },
+  "rack": {
+    "$type": "record",
+    "$doc": "A rack of books, which holds each container kind.",
+    "label": { "$type": "option", "of": "string" },
+    "counts": { "$type": "map", "key": "string", "value": "u32" },
+    "dims": { "$type": "list", "of": "u16", "len": 3 },
+    "codes": { "$type": "list", "of": "code" },
+    "featured": { "$type": "option", "of": "book" },
+    "books": { "$type": "list", "of": "book" },
+    "next": { "$type": "option", "of": { "$type": "box", "of": "rack" } },
+    "perms": "perms",
+    "big": "u64",
+    "letter": "char"
+  },
+  "status": { "$type": "variant", "active": null, "moved": "string", "held": "book" },
+  "found": { "$type": "result", "ok": "book", "error": "code" },
+  "pair": { "$type": "tuple", "items": ["string", "u8"] },
+  "keys": {
+    "$type": "record",
+    "b": { "$type": "map", "key": "bool", "value": "u8" },
+    "s8": { "$type": "map", "key": "s8", "value": "u8" },
+    "u16": { "$type": "map", "key": "u16", "value": "u8" },
+    "s64": { "$type": "map", "key": "s64", "value": "u8" },
+    "u64": { "$type": "map", "key": "u64", "value": "u8" },
+    "c": { "$type": "map", "key": "char", "value": "u8" },
+    "s": { "$type": "map", "key": "string", "value": "u8" },
+    "r": { "$type": "map", "key": "string", "value": "book" }
+  }
+}
