@@ -19,6 +19,9 @@
     "./liblaze.wasm": "./dist/liblaze.wasm",
     "./liblazec.wasm": "./dist/liblazec.wasm"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
     "dist",
     "LICENSE-THIRD-PARTY",
