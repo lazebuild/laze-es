@@ -67,23 +67,21 @@ const decoder = await Decoder.load();
 const rules = new Rules(User);
 
 // Kept between requests, to reuse their memory.
-const input = new Arena();
-const output = new Arena();
-const work = new Arena();
+const arena = new Arena(); // the request and its reply
+const work = new Arena(); // scratch space for the check and the encoder
 
 export function greet(request: string): string {
-  input.reset();
-  output.reset();
+  arena.reset();
 
-  // Decode the JSON into an arena.
-  const user = decoder.decode(User, request, input);
+  // Decode the JSON into the arena.
+  const user = decoder.decode(User, request, arena);
 
   // Check the rules of the schema.
   for (const { path, message } of rules.check(work, user)) throw new Error(`${path}: ${message}`);
 
   // Build the reply. Allocate what a field points to, then set the field.
-  const reply = output.new(Reply);
-  reply.greeting = output.newString(`Hello, ${user.name}`);
+  const reply = arena.new(Reply);
+  reply.greeting = arena.newString(`Hello, ${user.name}`);
 
   return new TextDecoder().decode(encode(work, reply));
 }
@@ -93,7 +91,7 @@ console.log(greet('{"name": "Ada"}')); // {"greeting":"Hello, Ada"}
 
 A user without a name fails with `/name: value is required`. While you build a value, only an allocation can
 fail, with a `TooLargeError`, when its arena is full. `new Arena(undefined, 2 ** 20)` holds at most 1 MiB, which
-bounds what a request can take.
+bounds what a request and its reply can take.
 
 ## Lists
 
@@ -154,7 +152,9 @@ bin/laze compile --html -t templates -use schema.json -o pages.laze
 const set = TemplateSet.load(readFileSync("pages.laze"), compiled);
 const pages = new PagesClient(instantiate(set).export("pages")!);
 
-pages.home(reply, (bytes) => response.write(bytes), (report) => console.warn(formatReport(report)), call);
+// The page goes to the response, so the call needs only scratch space.
+const render = new Call(work);
+pages.home(reply, (bytes) => response.write(bytes), (report) => console.warn(formatReport(report)), render);
 ```
 
 A set of HTML templates escapes each value for its place in the page, and reports each one that it replaced. A

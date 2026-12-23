@@ -8,23 +8,21 @@ const decoder = await Decoder.load();
 const rules = new Rules(User);
 
 // Kept between requests, to reuse their memory.
-const input = new Arena();
-const output = new Arena();
-const work = new Arena();
+const arena = new Arena(); // the request and its reply
+const work = new Arena(); // scratch space for the check and the encoder
 
 export function greet(request: string): string {
-  input.reset();
-  output.reset();
+  arena.reset();
 
-  // Decode the JSON into an arena.
-  const user = decoder.decode(User, request, input);
+  // Decode the JSON into the arena.
+  const user = decoder.decode(User, request, arena);
 
   // Check the rules of the schema.
   for (const { path, message } of rules.check(work, user)) throw new Error(`${path}: ${message}`);
 
   // Build the reply. Allocate what a field points to, then set the field.
-  const reply = output.new(Reply);
-  reply.greeting = output.newString(`Hello, ${user.name}`);
+  const reply = arena.new(Reply);
+  reply.greeting = arena.newString(`Hello, ${user.name}`);
 
   return new TextDecoder().decode(encode(work, reply));
 }

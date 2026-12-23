@@ -12,9 +12,9 @@ const pages = new PagesClient(instantiate(set).export("pages")!);
 const call = new Call(new Arena());
 
 export function render(greeting: string): string {
-  const input = new Arena();
-  const reply = input.new(Reply);
-  reply.greeting = input.newString(greeting);
+  const arena = new Arena();
+  const reply = arena.new(Reply);
+  reply.greeting = arena.newString(greeting);
 
   let page = "";
   const text = new TextDecoder();
