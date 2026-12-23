@@ -82,7 +82,7 @@ PascalCase, as `GetBookRequest`, and a type without a name has that of its path:
 When two names of a schema make one TypeScript name, the output holds a line with both, which does not
 compile:
 
-```
+```text
 laze gen: the client of "book" and type "bookClient" make the TypeScript name BookClient
 ```
 
