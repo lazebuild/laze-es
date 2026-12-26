@@ -1,9 +1,9 @@
 // The limits and errors of a render and its calls.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Arena, Call, CallError, encode, implement, Interface, list, returns, string, TooLargeError, type Arg, type Implementation, type Limits, type Linked, type Scalar, type Spent, u8 } from "../src/index.ts";
-import { Decoder } from "../src/json.ts";
-import { instantiate, RenderError, TemplateSet, type Export } from "../src/program.ts";
+import { Arena, Call, CallError, encode, implement, Interface, list, RESERVED, returns, string, TooLargeError, type Arg, type Implementation, type Limits, type Linked, type Scalar, type Spent, u32, u8, validate, type Value } from "../src/index.ts";
+import { Decoder, encode as encodeJson, encodeTo } from "../src/json.ts";
+import { instantiate, RenderError, Rules, TemplateSet, type Export } from "../src/program.ts";
 import { build, compiler } from "./build.ts";
 import { render } from "./host.ts";
 
@@ -101,15 +101,132 @@ test("a result without room stops the render", () => {
 
 test("a result that is not a value of its type fails its call", () => {
   const decls = `"h":{"$type":"interface","b":{"$type":"func","result":"bool"},"s":{"$type":"func","result":"string"},"l":{"$type":"func","result":{"$type":"list","of":"s64"}},"f":{"$type":"func","result":"rights"}},"rights":{"$type":"flags","flags":["on"]}`;
-  for (const [call, want] of [
-    ["h.b() ? 1 : 2", "2:4: call_failed: h.b: its result is not a value of its type"],
-    ["h.s()", "2:4: call_failed: h.s: its result is not valid: out_of_bounds at offset 8"],
-    ["size(h.l())", "2:9: call_failed: h.l: its result is not valid: out_of_bounds at offset 8"],
-    ["h.f().on ? 1 : 2", "2:4: call_failed: h.f: its result is not valid: bad_flags at offset 8"],
-  ]) {
-    assert.throws(() => render(calling(decls, `{{ ${call} }}`, () => 2), 0, []), { message: `s.tmpl:${want}` });
+  for (const [call, result, want] of [
+    ["h.b() ? 1 : 2", 2, "2:4: call_failed: h.b: its result is not a value of its type"],
+    ["h.s()", RESERVED, "2:4: call_failed: h.s: its result is not valid: out_of_bounds at offset 8"],
+    ["size(h.l())", RESERVED, "2:9: call_failed: h.l: its result is not valid: out_of_bounds at offset 8"],
+    ["h.f().on ? 1 : 2", 2, "2:4: call_failed: h.f: its result is not valid: bad_flags at offset 8"],
+  ] as const) {
+    assert.throws(() => render(calling(decls, `{{ ${call} }}`, () => result), 0, []), { message: `s.tmpl:${want}` });
   }
   assert.throws(() => calling(`"h":{"$type":"interface","v":"bool"}`, "{{ h.v ? 1 : 2 }}", () => 2), { message: "the value h.v: call_failed: 2 is not a value of its type" });
+});
+
+test("a result is read where its call says", () => {
+  const decls = `"h":{"$type":"interface","v":"string","s":{"$type":"func","result":"string"},"f":{"$type":"func","result":"rights"}},"rights":{"$type":"flags","flags":["on"]}`;
+  const text = (_: readonly Arg[], call: Call): Scalar => {
+    call.out.newString("scratch");
+    return returns(call, string, (out) => out.newString("result"));
+  };
+  const flags = (_: readonly Arg[], call: Call): Scalar => {
+    call.out.newString("scratch");
+    return 1;
+  };
+  assert.equal(render(calling(decls, "{{ h.v }} {{ h.s() }} {{ h.f().on ? 1 : 2 }}", [text, text, flags]), 0, []).output, "result result 1");
+});
+
+/** An implementation of an interface of a func for each of `answers`, whose results are strings. */
+function strings(...answers: readonly Answer[]): Implementation {
+  const funcs = answers.map((_, i) => `"f${i}":{"$type":"func","result":"string"}`);
+  return implement(Interface.find(build(`{"$schema":"laze:schema","$package":"example:strings","h":{"$type":"interface",${funcs.join(",")}}}`), "h")!, answers);
+}
+
+test("a call adds to its arena, and drops only what it added", () => {
+  for (const values of [[], ["kept"]]) {
+    const call = new Call(new Arena());
+    const { out } = call;
+    const kept = values.map((s) => out.newString(s));
+    const { length } = out;
+    const held = (): void => {
+      assert.throws(() => out.reset(), { message: "laze: a reset of the arena that a call appends to" });
+      assert.throws(() => out.truncate(length - 1), RangeError);
+    };
+    const x = strings(
+      (_, call) => {
+        held();
+        out.newString("scratch");
+        out.truncate(length);
+        const at = call.run(x, 1, []);
+        held();
+        return at;
+      },
+      (_, call) => {
+        held();
+        return returns(call, string, () => out.newString("result"));
+      },
+    );
+    const results = [call.run(x, 0, []), call.run(x, 1, [])];
+    assert.deepEqual(results.map((at) => string.read(out, at as number)), ["result", "result"]);
+    assert.deepEqual(kept.map(String), values);
+    out.reset();
+    assert.equal(out.length, RESERVED);
+  }
+});
+
+test("a call that throws adds nothing to its arena, and leaves its builders open", () => {
+  const call = new Call(new Arena());
+  const { out } = call;
+  using names = out.buildList(string);
+  names.push(out.newString("before"));
+  const { length } = out;
+  const failed = new Error("failed");
+  const x = strings(() => {
+    out.newString("dropped");
+    out.buildList(u32).push(1);
+    throw failed;
+  });
+  assert.throws(() => call.run(x, 0, []), failed);
+  assert.equal(out.length, length);
+  names.push(out.newString("after"));
+  assert.deepEqual([...names.finish()], ["before", "after"]);
+});
+
+test("a work arena can't be used while an operation runs in it", () => {
+  const linked = build(`{"$schema":"laze:schema","$package":"example:case","name":{"$type":"string","$rules":["required"]},"names":{"$type":"list","of":"name"}}`);
+  const names = linked.type("names")!;
+  const value = decoder.decode(names, '["",""]', new Arena()) as Value;
+  const rules = new Rules(names);
+  const page = chain("xxxx", "{{ ui.ui.pad() }}");
+  const work = new Arena();
+  work.newString("kept");
+  const { length } = work;
+  let runs = 0;
+  const inUse = (): void => {
+    runs++;
+    using list = work.buildList(u32);
+    for (const use of [
+      () => work.newString("x"),
+      () => list.push(1),
+      () => work.reset(),
+      () => work.truncate(length),
+      () => validate(work, value),
+      () => [...rules.check(work, value)],
+      () => encodeJson(work, value),
+      () => page.render(work, 0, [{ kind: "sink", value: () => {} }]),
+    ]) {
+      assert.throws(use, { message: "laze: a work arena used while an operation runs in it" });
+    }
+  };
+  const operations: readonly ((then: () => void) => void)[] = [
+    (then) => {
+      for (const _ of rules.check(work, value)) then();
+    },
+    (then) => void page.render(work, 0, [{ kind: "sink", value: then }]),
+    (then) => encodeTo(work, value, then),
+  ];
+  const gone = new Error("gone");
+  for (const run of operations) {
+    const before = runs;
+    run(inUse);
+    assert.ok(runs > before);
+    // The arena is free after an operation, also one that failed.
+    assert.throws(() => run(() => {
+      throw gone;
+    }), gone);
+    assert.equal(work.length, length);
+    work.newString("x");
+    work.truncate(length);
+  }
 });
 
 test("a call spends its caller's limits", () => {
@@ -128,8 +245,7 @@ test("each call of a Call has all of its limits", () => {
   const x = chain("xxxx", "{{ size(ui.ui.pad()) }}");
   const call = new Call(new Arena());
   const run = (): void => {
-    call.clear();
-    x.call(0, [{ kind: "sink", value: () => {} }], call);
+    call.run(x, 0, [{ kind: "sink", value: () => {} }]);
   };
   run();
   const { spent } = call;
@@ -172,10 +288,7 @@ test("a call passes lists, maps and boxes by handle, in memory or built", () => 
   const declared = build(`{"$schema":"laze:schema","$package":"example:decls",${decls}}`);
   const h = Interface.find(declared, "h")!;
   const answer = h.members.map(({ name }): Answer => (args, call) => {
-    if (name in answers) {
-      decoder.decode(declared.type(name)!, answers[name]!, call.out);
-      return 0;
-    }
+    if (name in answers) return (decoder.decode(declared.type(name)!, answers[name]!, call.out) as Value).$view.offset;
     const [p, a, n, b] = args.map((x) => x.value) as [{ arena: Arena; offset: number; length: number }, { arena: Arena; offset: number; length: number }, { arena: Arena; offset: number }, { arena: Arena; offset: number; length: number }];
     const last = u8.read(p.arena, p.offset + p.length - 1);
     const blob = list(u8).read(b.arena, b.offset);

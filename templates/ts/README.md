@@ -123,8 +123,15 @@ and allocates what that points to in `out.$view.arena`. It allocates a string, l
 last param, `arena`, and returns it. A value member is a method without params.
 
 `implementCatalog` checks the arguments before it calls host code, and validates those in memory. A
-client method takes a `Call` last, and returns what a field of the result's type reads as. It is in the
-call's `out`, until the next call with it.
+client method takes a `Call` last, and returns what a field of the result's type reads as:
+
+```ts
+call.out.reset();
+const book = client.find("Dune", call);
+```
+
+Reset `call.out` before each call. A call adds a result in memory to `out`, so earlier results stay until you
+reset it. Host code that resets `out` throws.
 
 Calls are synchronous. What a call may spend is `call.limits`, which are `Limits.untrusted` of the size of its
 arguments if undefined. Each call has all of them, and `call.spent` is what the last one spent. What host code

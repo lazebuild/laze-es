@@ -93,6 +93,7 @@ const STEP_ENTRIES = 2;
  */
 export function validate(work: Arena, value: Value): number {
   const { linked, index } = value.$type;
+  work.lendable();
   return validatorOf(work).value(linked, index, value.$view.arena.bytes, value.$view.offset, work.free);
 }
 

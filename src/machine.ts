@@ -287,8 +287,6 @@ export class Machine {
   /** The bytes that a run holds from its start. */
   #fixed = 0;
 
-  /** Whether a run is using it. */
-  busy = false;
   stop = STOP_NONE;
   message = "";
   pos = 0;
@@ -350,9 +348,9 @@ export class Machine {
     return true;
   }
 
-  /** Ends a run. It drops what the run read, and keeps its memory. */
-  release(): void {
-    this.busy = false;
+  /** Ends a run in `work`, as `machineOf` started it. It drops what the run read, and keeps its memory. */
+  release(work: Arena): void {
+    work.giveBack();
     for (let k = 0; k < SPACE_MEMS; k++) {
       if (this.mems[k] === EMPTY) continue;
       this.mems[k] = EMPTY;

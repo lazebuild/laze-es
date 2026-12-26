@@ -1073,17 +1073,17 @@ export const Json = new $.Interface(compiled, 0);
 /** An implementation of the interface "json" that calls `host`, once it has checked the arguments. */
 export function implementJson(host: Json): $.Implementation {
   return $.implement(Json, [
-    (args, call) => (host.decode($24.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, (args[4]!.value as $.Scalar) as number, call.out.new(DecodeResult)), 0),
-    (args, call) => (host.decodeFrom($26.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as $.Source, (args[3]!.value as $.Scalar) as number, (args[4]!.value as $.Scalar) as number, call.out.new(DecodeResult)), 0),
-    (args, call) => (host.encode($28.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, call.out.new(JsonEncodeResult)), 0),
-    (args, call) => (host.encodeTo($32.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, args[4]!.value as $.Sink, call.out.new(JsonEncodeToResult)), 0),
+    (args, call) => $.fills(call, DecodeResult, (out) => host.decode($24.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, (args[4]!.value as $.Scalar) as number, out)),
+    (args, call) => $.fills(call, DecodeResult, (out) => host.decodeFrom($26.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as $.Source, (args[3]!.value as $.Scalar) as number, (args[4]!.value as $.Scalar) as number, out)),
+    (args, call) => $.fills(call, JsonEncodeResult, (out) => host.encode($28.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, out)),
+    (args, call) => $.fills(call, JsonEncodeToResult, (out) => host.encodeTo($32.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, args[4]!.value as $.Sink, out)),
   ]);
 }
 
 /**
  * A typed client of the interface "json", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class JsonClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -1096,8 +1096,7 @@ export class JsonClient extends $.Client {
    * The value of `type` of the JSON `text`, decoded into an arena that holds `base` bytes, and at most `max`.
    */
   decode(schemas: $.List<Linked>, type: TypeRef, text: globalThis.Uint8Array, base: number, max: number, call: $.Call): DecodeResult {
-    this.$call(0, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: text }, { kind: "scalar", value: base }, { kind: "scalar", value: max }], call);
-    return DecodeResult.read(call.out, $.RESERVED);
+    return DecodeResult.read(call.out, this.$call(0, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: text }, { kind: "scalar", value: base }, { kind: "scalar", value: max }], call) as number);
   }
 
   /**
@@ -1106,8 +1105,7 @@ export class JsonClient extends $.Client {
    * The value of `type` of the JSON that `text` gives, decoded as `decode` does.
    */
   decodeFrom(schemas: $.List<Linked>, type: TypeRef, text: $.Source, base: number, max: number, call: $.Call): DecodeResult {
-    this.$call(1, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "source", value: text }, { kind: "scalar", value: base }, { kind: "scalar", value: max }], call);
-    return DecodeResult.read(call.out, $.RESERVED);
+    return DecodeResult.read(call.out, this.$call(1, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "source", value: text }, { kind: "scalar", value: base }, { kind: "scalar", value: max }], call) as number);
   }
 
   /**
@@ -1116,8 +1114,7 @@ export class JsonClient extends $.Client {
    * The value of `type` at `offset` of `memory` as JSON text. Fails if the value is not valid.
    */
   encode(schemas: $.List<Linked>, type: TypeRef, memory: globalThis.Uint8Array, offset: number, call: $.Call): JsonEncodeResult {
-    this.$call(2, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }], call);
-    return JsonEncodeResult.read(call.out, $.RESERVED);
+    return JsonEncodeResult.read(call.out, this.$call(2, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }], call) as number);
   }
 
   /**
@@ -1126,8 +1123,7 @@ export class JsonClient extends $.Client {
    * Writes the value of `type` at `offset` of `memory` to `text` as JSON, as `encode` gives it. Fails if the value is not valid.
    */
   encodeTo(schemas: $.List<Linked>, type: TypeRef, memory: globalThis.Uint8Array, offset: number, text: $.Sink, call: $.Call): JsonEncodeToResult {
-    this.$call(3, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }, { kind: "sink", value: text }], call);
-    return JsonEncodeToResult.read(call.out, $.RESERVED);
+    return JsonEncodeToResult.read(call.out, this.$call(3, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }, { kind: "sink", value: text }], call) as number);
   }
 }
 
@@ -1153,14 +1149,14 @@ export const Schemas = new $.Interface(compiled, 1);
 /** An implementation of the interface "schemas" that calls `host`, once it has checked the arguments. */
 export function implementSchemas(host: Schemas): $.Implementation {
   return $.implement(Schemas, [
-    (args, call) => (host.build($38.of(args[0]!.value as $.Handle), $39.of(args[1]!.value as $.Handle), $.writer(args[2]!.value as $.Values), call.out.new(SchemasBuildResult)), 0),
+    (args, call) => $.fills(call, SchemasBuildResult, (out) => host.build($38.of(args[0]!.value as $.Handle), $39.of(args[1]!.value as $.Handle), $.writer(args[2]!.value as $.Values), out)),
   ]);
 }
 
 /**
  * A typed client of the interface "schemas", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class SchemasClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -1173,8 +1169,7 @@ export class SchemasClient extends $.Client {
    * The schemas of `roots`, each compiled against `uses` and the built-in packages, and each built-in package they use: each after those it imports. Writes the error it finds to `diagnostics`, and then fails.
    */
   build(roots: $.List<$meta.Schema>, uses: $.List<$meta.Schema>, diagnostics: (value: ResolveError) => void, call: $.Call): SchemasBuildResult {
-    this.$call(0, [{ kind: "list", value: roots }, { kind: "list", value: uses }, { kind: "values", value: $.reader(ResolveError, diagnostics) }], call);
-    return SchemasBuildResult.read(call.out, $.RESERVED);
+    return SchemasBuildResult.read(call.out, this.$call(0, [{ kind: "list", value: roots }, { kind: "list", value: uses }, { kind: "values", value: $.reader(ResolveError, diagnostics) }], call) as number);
   }
 }
 
@@ -1209,15 +1204,15 @@ export const Templates = new $.Interface(compiled, 2);
 /** An implementation of the interface "templates" that calls `host`, once it has checked the arguments. */
 export function implementTemplates(host: Templates): $.Implementation {
   return $.implement(Templates, [
-    (args, call) => (host.compile($43.of(args[0]!.value as $.Handle), (args[1]!.value as $.Scalar) as number, Mode.at((args[2]!.value as $.Scalar) as number), $44.of(args[3]!.value as $.Handle), $.writer(args[4]!.value as $.Values), call.out.new(TemplatesCompileResult)), 0),
-    (args, call) => (host.generate($.at($program.Program, args[0]!.value as $.View), $47.of(args[1]!.value as $.Handle), (args[2]!.value as $.Scalar) as number, $48.of(args[3]!.value as $.Handle), $49.of(args[4]!.value as $.Handle), args[5]!.value as $.Sink, call.out.new(TemplatesGenerateResult)), 0),
+    (args, call) => $.fills(call, TemplatesCompileResult, (out) => host.compile($43.of(args[0]!.value as $.Handle), (args[1]!.value as $.Scalar) as number, Mode.at((args[2]!.value as $.Scalar) as number), $44.of(args[3]!.value as $.Handle), $.writer(args[4]!.value as $.Values), out)),
+    (args, call) => $.fills(call, TemplatesGenerateResult, (out) => host.generate($.at($program.Program, args[0]!.value as $.View), $47.of(args[1]!.value as $.Handle), (args[2]!.value as $.Scalar) as number, $48.of(args[3]!.value as $.Handle), $49.of(args[4]!.value as $.Handle), args[5]!.value as $.Sink, out)),
   ]);
 }
 
 /**
  * A typed client of the interface "templates", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class TemplatesClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -1230,8 +1225,7 @@ export class TemplatesClient extends $.Client {
    * The program of the set in `mode` of the package at `package` of `schemas`, from its `sources`. Writes each error to `diagnostics`, or each warning of a set without errors, and fails if there was an error.
    */
   compile(schemas: $.List<Linked>, package_: number, mode: Mode, sources: $.List<SourceFile>, diagnostics: (value: Diagnostic) => void, call: $.Call): TemplatesCompileResult {
-    this.$call(0, [{ kind: "list", value: schemas }, { kind: "scalar", value: package_ }, { kind: "scalar", value: Mode.indexOf(mode) }, { kind: "list", value: sources }, { kind: "values", value: $.reader(Diagnostic, diagnostics) }], call);
-    return TemplatesCompileResult.read(call.out, $.RESERVED);
+    return TemplatesCompileResult.read(call.out, this.$call(0, [{ kind: "list", value: schemas }, { kind: "scalar", value: package_ }, { kind: "scalar", value: Mode.indexOf(mode) }, { kind: "list", value: sources }, { kind: "values", value: $.reader(Diagnostic, diagnostics) }], call) as number);
   }
 
   /**
@@ -1240,8 +1234,7 @@ export class TemplatesClient extends $.Client {
    * Writes the code of the package at `target` of `schemas` to `code`, through the set `generator`, and gives where the host writes it (`abi.md` liblaze).
    */
   generate(generator: $program.Program, schemas: $.List<Linked>, target: number, links: $.List<Link>, params: $.List<Param>, code: $.Sink, call: $.Call): TemplatesGenerateResult {
-    this.$call(1, [{ kind: "value", value: generator.$view }, { kind: "list", value: schemas }, { kind: "scalar", value: target }, { kind: "list", value: links }, { kind: "list", value: params }, { kind: "sink", value: code }], call);
-    return TemplatesGenerateResult.read(call.out, $.RESERVED);
+    return TemplatesGenerateResult.read(call.out, this.$call(1, [{ kind: "value", value: generator.$view }, { kind: "list", value: schemas }, { kind: "scalar", value: target }, { kind: "list", value: links }, { kind: "list", value: params }, { kind: "sink", value: code }], call) as number);
   }
 }
 
@@ -1276,15 +1269,15 @@ export const Values = new $.Interface(compiled, 3);
 /** An implementation of the interface "values" that calls `host`, once it has checked the arguments. */
 export function implementValues(host: Values): $.Implementation {
   return $.implement(Values, [
-    (args, call) => (host.validate($52.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, call.out.new(ValuesValidateResult)), 0),
-    (args, call) => (host.check($55.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, $.writer(args[4]!.value as $.Values), call.out.new(ValuesCheckResult)), 0),
+    (args, call) => $.fills(call, ValuesValidateResult, (out) => host.validate($52.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, out)),
+    (args, call) => $.fills(call, ValuesCheckResult, (out) => host.check($55.of(args[0]!.value as $.Handle), $.at(TypeRef, args[1]!.value as $.View), args[2]!.value as globalThis.Uint8Array, (args[3]!.value as $.Scalar) as number, $.writer(args[4]!.value as $.Values), out)),
   ]);
 }
 
 /**
  * A typed client of the interface "values", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class ValuesClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -1297,8 +1290,7 @@ export class ValuesClient extends $.Client {
    * The bytes of the regions of the value of `type` at `offset` of `memory`, if it is valid (`layout.md` Validation).
    */
   validate(schemas: $.List<Linked>, type: TypeRef, memory: globalThis.Uint8Array, offset: number, call: $.Call): ValuesValidateResult {
-    this.$call(0, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }], call);
-    return ValuesValidateResult.read(call.out, $.RESERVED);
+    return ValuesValidateResult.read(call.out, this.$call(0, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }], call) as number);
   }
 
   /**
@@ -1307,7 +1299,6 @@ export class ValuesClient extends $.Client {
    * Writes each violation of the rules of `type` by the value at `offset` of `memory` to `violations`, in order (`rules.md`). Fails if the value is not valid.
    */
   check(schemas: $.List<Linked>, type: TypeRef, memory: globalThis.Uint8Array, offset: number, violations: (value: Violation) => void, call: $.Call): ValuesCheckResult {
-    this.$call(1, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }, { kind: "values", value: $.reader(Violation, violations) }], call);
-    return ValuesCheckResult.read(call.out, $.RESERVED);
+    return ValuesCheckResult.read(call.out, this.$call(1, [{ kind: "list", value: schemas }, { kind: "value", value: type.$view }, { kind: "bytes", value: memory }, { kind: "scalar", value: offset }, { kind: "values", value: $.reader(Violation, violations) }], call) as number);
   }
 }

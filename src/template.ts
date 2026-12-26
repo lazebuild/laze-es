@@ -1,5 +1,5 @@
-import { Arena, RESERVED, View } from "./arena.ts";
-import { callErrorOf, Calls, scalarSlot, storeScalar, type Callee } from "./call.ts";
+import { Arena, View } from "./arena.ts";
+import { callErrorOf, Calls, offsetOf, scalarSlot, storeScalar, type Callee } from "./call.ts";
 import { copy } from "./copy.ts";
 import { TooLargeError, ValidateError } from "./errors.ts";
 import { Report } from "./gen/html.ts";
@@ -220,15 +220,16 @@ export function instantiate(set: TemplateSet, ...implementations: readonly Imple
   const call = new Call(new Arena());
   const work = new Arena();
   const offsets = used.slice(0, program.values.length).map(({ implementation, declared, member, name }) => {
-    call.clear();
+    call.out.reset();
     try {
       const type = declared.type!;
-      const x = implementation.call(member, [], call);
+      const x = call.run(implementation, member, []);
+      let at = offsetOf(x);
       if (argKind(type) === "scalar") {
         checkScalar(type, x);
-        storeScalar(b, b.data[b.id(type)]!, x, call.out);
+        at = storeScalar(b, b.data[b.id(type)]!, x, call.out);
       }
-      const value = { $type: type, $view: new View(call.out, RESERVED) };
+      const value = { $type: type, $view: new View(call.out, at) };
       validate(work, value);
       return copy(values, value).$view.offset;
     } catch (e) {
@@ -324,7 +325,7 @@ export class Export implements Implementation {
       throw e;
     } finally {
       call.spent = m.spent;
-      m.release();
+      m.release(call.out);
     }
     return 0;
   }
@@ -365,7 +366,7 @@ export class Export implements Implementation {
       if (e instanceof RenderError) e.spent = m.spent;
       throw e;
     } finally {
-      m.release();
+      m.release(work);
     }
   }
 
@@ -374,7 +375,6 @@ export class Export implements Implementation {
     const { set: loaded, callees, values, slots } = this.#in;
     const { bundles: b, bound, hosts, holes } = loaded;
     // A render that fails before it runs spends nothing.
-    m.busy = true;
     m.stop = STOP_NONE;
     m.limit({ steps: 0, bytes: 0, output: 0, depth: 0 });
     const f = this.#funcs.get(member);

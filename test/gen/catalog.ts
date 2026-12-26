@@ -128,7 +128,7 @@ export const Catalog = new $.Interface(compiled, 0);
 /** An implementation of the interface "catalog" that calls `host`, once it has checked the arguments. */
 export function implementCatalog(host: Catalog): $.Implementation {
   return $.implement(Catalog, [
-    (args, call) => (host.find($.decode(args[0]!.value as globalThis.Uint8Array), call.out.new(Book)), 0),
+    (args, call) => $.fills(call, Book, (out) => host.find($.decode(args[0]!.value as globalThis.Uint8Array), out)),
     (args) => host.count(Format.at((args[0]!.value as $.Scalar) as number), (args[1]!.value as $.Scalar) as number, (args[2]!.value as $.Scalar) === 1),
     (args) => host.price($.at(Book, args[0]!.value as $.View)),
     (args, call) => $.returns(call, $html.Html, (out) => host.blurb($.at(Book, args[0]!.value as $.View), $html.Html.knownToSatisfyContract($.decode(args[1]!.value as globalThis.Uint8Array)), out)),
@@ -142,7 +142,7 @@ export function implementCatalog(host: Catalog): $.Implementation {
 /**
  * A typed client of the interface "catalog", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class CatalogClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -155,8 +155,7 @@ export class CatalogClient extends $.Client {
    * The book with the title `title`.
    */
   find(title: string, call: $.Call): Book {
-    this.$call(0, [{ kind: "text", value: $.encode(title) }], call);
-    return Book.read(call.out, $.RESERVED);
+    return Book.read(call.out, this.$call(0, [{ kind: "text", value: $.encode(title) }], call) as number);
   }
 
   /**
@@ -175,20 +174,17 @@ export class CatalogClient extends $.Client {
 
   /** Calls the func "blurb". */
   blurb(book: Book, out_: $html.Html, call: $.Call): $html.Html {
-    this.$call(3, [{ kind: "value", value: book.$view }, { kind: "text", value: $.encode(out_.toString()) }], call);
-    return $html.Html.read(call.out, $.RESERVED);
+    return $html.Html.read(call.out, this.$call(3, [{ kind: "value", value: book.$view }, { kind: "text", value: $.encode(out_.toString()) }], call) as number);
   }
 
   /** Calls the func "cover". */
   cover(data: globalThis.Uint8Array, call: $.Call): globalThis.Uint8Array {
-    this.$call(4, [{ kind: "bytes", value: data }], call);
-    return $6.read(call.out, $.RESERVED).bytes();
+    return $6.read(call.out, this.$call(4, [{ kind: "bytes", value: data }], call) as number).bytes();
   }
 
   /** Calls the func "title". */
   title(book: Book, call: $.Call): string {
-    this.$call(5, [{ kind: "value", value: book.$view }], call);
-    return $.string.read(call.out, $.RESERVED);
+    return $.string.read(call.out, this.$call(5, [{ kind: "value", value: book.$view }], call) as number);
   }
 
   /** Calls the func "restock". */
@@ -198,7 +194,6 @@ export class CatalogClient extends $.Client {
 
   /** Reads the value "name". */
   name(call: $.Call): string {
-    this.$call(7, [], call);
-    return $.string.read(call.out, $.RESERVED);
+    return $.string.read(call.out, this.$call(7, [], call) as number);
   }
 }

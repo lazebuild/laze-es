@@ -128,9 +128,7 @@ export { find, lineCol } from "./json/text.ts";
 
 /** The encoder that `work` keeps. */
 function encoderOf(work: Arena): Encoder {
-  const e = (work.encoder ??= new Encoder());
-  if (e.busy) throw new Error("laze: the work arena is in use by another encode");
-  return e;
+  return (work.encoder ??= new Encoder());
 }
 
 /**
@@ -139,25 +137,35 @@ function encoderOf(work: Arena): Encoder {
  * each entry, and a `work` without room for them is a TooLargeError.
  */
 export function encode(work: Arena, value: Value): Uint8Array {
-  const out = encoderOf(work).piece;
-  out.len = 0;
-  const code = append(work, value, out);
-  if (code !== "") throw failure(code, out);
-  return out.buf.slice(0, out.len);
+  work.borrow();
+  try {
+    const out = encoderOf(work).piece;
+    out.len = 0;
+    const code = append(work, value, out);
+    if (code !== "") throw failure(code, out);
+    return out.buf.slice(0, out.len);
+  } finally {
+    work.giveBack();
+  }
 }
 
 /**
  * Writes what `encode` gives to `sink`, in pieces of about 4 KiB. It throws what `sink` throws. On any
- * failure, what it wrote is the start of the text, which the caller discards.
+ * failure, what it wrote is the start of the text, which the caller discards. `sink` can't use `work`.
  */
 export function encodeTo(work: Arena, value: Value, sink: Sink): void {
   const { $type: type, $view: view } = value;
   const b = bundlesOf(type.linked);
-  const code = encoderOf(work).write(sink, b, b.id(type), view.arena.bytes, view.offset, work.free);
-  if (code === "") return;
-  // The error's pointer is found in the text, which only a failure encodes again.
-  const out = new Out();
-  throw failure(append(work, value, out), out);
+  work.borrow();
+  try {
+    const code = encoderOf(work).write(sink, b, b.id(type), view.arena.bytes, view.offset, work.free);
+    if (code === "") return;
+    // The error's pointer is found in the text, which only a failure encodes again.
+    const out = new Out();
+    throw failure(append(work, value, out), out);
+  } finally {
+    work.giveBack();
+  }
 }
 
 function append(work: Arena, { $type: type, $view: view }: Value, out: Out): string {

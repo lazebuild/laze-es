@@ -124,12 +124,18 @@ const greeter = implementGreeter({
 });
 
 const client = new GreeterClient(greeter);
-const call = new Call(new Arena()); // reused for each call
-const reply = client.greet(user, call);
+const call = new Call(new Arena());
+
+for (const user of users) {
+  call.out.reset();
+  console.log(client.greet(user, call).greeting);
+}
 ```
 
-The result is in the arena of the call, until the next call with it. The caller does not know what runs the
-func. It is host code here, and it may be a template.
+Reset the result arena before each call. A call adds its result to the arena, so earlier results stay until you
+reset it.
+
+The caller does not know what runs the func. It is host code here, and it may be a template.
 
 ## Templates
 

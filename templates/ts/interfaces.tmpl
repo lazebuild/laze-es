@@ -47,7 +47,7 @@ export function implement{{ n }}(host: {{ n }}): $.Implementation {
             {% elif arg(r) == "scalar" %}
     ({{ size(hs) > 0 ? "args" : "" }}) => {{ bits(r, f + "(" + hs.join(", ") + ")") }},
             {% elif inline(r) != "" %}
-    ({{ size(hs) > 0 ? "args" : "_" }}, call) => ({{ f }}({{ (hs + ["call.out.new(" + texpr(r) + ")"]).join(", ") }}), 0),
+    ({{ size(hs) > 0 ? "args" : "_" }}, call) => $.fills(call, {{ texpr(r) }}, (out) => {{ f }}({{ (hs + ["out"]).join(", ") }})),
             {% else %}
     ({{ size(hs) > 0 ? "args" : "_" }}, call) => $.returns(call, {{ texpr(r) }}, (out) => {{ f }}({{ (hs + ["out"]).join(", ") }})),
             {% end %}
@@ -55,7 +55,7 @@ export function implement{{ n }}(host: {{ n }}): $.Implementation {
   ]);
 }
 
-{{ doc("", "A typed client of the interface " + q + ", over any implementation of it.\n\nA result in memory is in `call.out`, until the next call with `call`.") }}
+{{ doc("", "A typed client of the interface " + q + ", over any implementation of it.\n\nA method adds a result in memory to `call.out`, which the caller resets before each call.") }}
 export class {{ n }}Client extends $.Client {
   constructor(implementation: $.Implementation) {
     super({{ n }}, implementation);
@@ -76,8 +76,7 @@ export class {{ n }}Client extends $.Client {
             {% elif arg(r) == "scalar" %}
     return {{ fromBits(r, call) }};
             {% else %}
-    {{ call }};
-    return {{ texpr(r) }}.read(call.out, $.RESERVED){{ arg(r) == "bytes" ? ".bytes()" : "" }};
+    return {{ texpr(r) }}.read(call.out, {{ call }} as number){{ arg(r) == "bytes" ? ".bytes()" : "" }};
             {% end %}
   }
         {% end %}

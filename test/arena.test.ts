@@ -176,6 +176,13 @@ test("a reset arena is empty, and a truncated one keeps the values before", () =
   assert.equal(arena.new(Book).price, 0);
 });
 
+test("an arena that was never used truncates to its length", () => {
+  const arena = new Arena();
+  arena.truncate(arena.length);
+  assert.throws(() => arena.truncate(RESERVED - 1), RangeError);
+  assert.equal(arena.newString("first").toString(), "first");
+});
+
 test("a builder stages elements as the arena grows, and allocates them once", () => {
   const arena = new Arena();
   using b = arena.buildList(Book);

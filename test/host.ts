@@ -1,6 +1,6 @@
 // What the template tests share: host code that answers with JSON, and arguments decoded from JSON.
 import assert from "node:assert/strict";
-import { Arena, argKind, bool, encode, f32, f64, implement, RESERVED, returns, s16, s32, s64, s8, string, u16, u32, u64, u8, View, type Arg, type Implementation, type Interface, type Limits, type LinkedType, type Scalar, type Spent, type Type, type Value } from "../src/index.ts";
+import { Arena, argKind, bool, encode, f32, f64, implement, returns, s16, s32, s64, s8, string, u16, u32, u64, u8, View, type Arg, type Implementation, type Interface, type Limits, type LinkedType, type Scalar, type Spent, type Type, type Value } from "../src/index.ts";
 import { escapeHtml, formatReport, Report, sanitizeUrl } from "../src/html.ts";
 import { NODE_KIND, NODE_KIND_CHAR, NODE_KIND_TRUSTED, NODE_SIZE } from "../src/gen/layout.consts.ts";
 import { le } from "../src/int64.ts";
@@ -79,8 +79,7 @@ export function answering(x: Interface, answers: Readonly<Record<string, Json>>)
         if (e instanceof JsonError) throw new Error(`${e.code} at ${JSON.stringify(e.pointer)}`);
         throw e;
       }
-      assert.equal(value.$view.offset, RESERVED);
-      return argKind(m.type!) === "scalar" ? scalarOf(value) : 0;
+      return argKind(m.type!) === "scalar" ? scalarOf(value) : value.$view.offset;
     }),
   );
 }

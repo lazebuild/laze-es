@@ -92,7 +92,7 @@ export class Rules {
    * which says nothing about the value.
    *
    * `work` is an arena for the check's working memory. Its values stay as they are, and it keeps the
-   * memory for the next check. It can't be used by anything else until the loop ends.
+   * memory for the next check. Using it for anything else before the loop ends throws.
    *
    * `limits` is the most the check may spend: `steps` for the whole of it, and `bytes` for each rule. The
    * default is `Limits.untrusted` of the bytes that the value takes.
@@ -107,7 +107,6 @@ export class Rules {
     const n = validate(work, value);
     const limits = given ?? Limits.untrusted(n);
     const m = machineOf(work);
-    m.busy = true;
     try {
       const { arena, offset } = value.$view;
       m.setArena(0, arena);
@@ -126,7 +125,7 @@ export class Rules {
       }
     } finally {
       check.spent = m.spent;
-      m.release();
+      m.release(work);
     }
   }
 }
@@ -137,9 +136,8 @@ function mostOf(sizes: readonly Sizes[]): Sizes {
   return { stack: most((s) => s.stack), locals: most((s) => s.locals), regex: most((s) => s.regex) };
 }
 
-/** The machine that `work` keeps, which is not running. */
+/** Borrows `work` for a run, and returns the machine that `work` keeps, whose `release` ends the run. */
 export function machineOf(work: Arena): Machine {
-  const m = (work.program ??= new Machine()) as Machine;
-  if (m.busy) throw new Error("laze: the work arena is in use by another check or render");
-  return m;
+  work.borrow();
+  return (work.program ??= new Machine()) as Machine;
 }

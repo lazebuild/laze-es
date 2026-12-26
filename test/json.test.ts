@@ -201,7 +201,7 @@ test("a decode or an encode during another of the same decoder or work arena thr
   }, new Arena());
   const written: string[] = [];
   encodeTo(work, value, (b) => {
-    assert.throws(() => encode(work, value), /in use/);
+    assert.throws(() => encode(work, value), /a work arena used while an operation runs in it/);
     written.push(text.decode(b));
   });
   assert.equal(written.join(""), `["a","b"]`);

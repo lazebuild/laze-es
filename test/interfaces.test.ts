@@ -88,9 +88,10 @@ const books: catalog.Catalog = {
 test("a client calls host code", () => {
   const client = new catalog.CatalogClient(catalog.implementCatalog(books));
   const call = new Call(new Arena());
-  // A result in memory is in the call's arena, and a copy of it stays past the next call.
-  const book = copy(new Arena(), client.find("Dune", call));
-  assert.deepEqual([book.title, book.price], ["Dune", 9]);
+  const before = call.out.newString("before");
+  const found = client.find("Dune", call);
+  assert.deepEqual([found.title, found.price], ["Dune", 9]);
+  const book = copy(new Arena(), found);
   assert.equal(client.price(book, call), 900n);
   assert.equal(client.title(book, call), "Dune");
   assert.equal(client.blurb(book, Html.knownToSatisfyContract("<i>Dune</i>"), call).toString(), "<i>Dune</i>");
@@ -99,8 +100,12 @@ test("a client calls host code", () => {
   assert.deepEqual(client.cover(Uint8Array.of(1, 2), call), Uint8Array.of(1, 2));
   client.restock(call);
   assert.equal(client.name(call), "Books");
-  // An error of host code is the caller's as it is.
+  // An error of host code reaches the caller, and the call adds nothing.
+  const { length } = call.out;
   assert.throws(() => client.find("Emma", call), { message: "no such book" });
+  assert.equal(call.out.length, length);
+  // The arena holds its first value and the results.
+  assert.deepEqual([before.toString(), found.title, found.price], ["before", "Dune", 9]);
   // A value argument is validated before host code runs.
   const bad = catalog.Book.read(new Arena(new Uint8Array(32).fill(0xff)), 8);
   assert.throws(() => client.price(bad, call), (e) => e instanceof CallError && e.code === "call_failed");

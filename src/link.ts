@@ -158,6 +158,7 @@ export class Interface {
    * is valid, which it validates in the work arena `work`. It throws a CallError.
    */
   checkArgs(i: number, args: readonly Arg[], work: Arena): void {
+    work.lendable();
     const { params } = this.members[i]!;
     if (args.length !== params.length) throw argsError();
     for (const [j, a] of args.entries()) {
@@ -264,24 +265,28 @@ export interface Implementation {
   readonly height: number;
   /**
    * Runs the member `member` of the interface with `args`, one for each of its params. A value member
-   * takes none. It validates each argument in memory that it reads.
+   * takes none. It validates each argument in memory that it reads. Callers use `Call.run`, which calls it.
    *
-   * It returns a scalar result, or 0 for any other. A result in memory is at `RESERVED` of `call.out`.
-   * An error that is not a CallError fails the call with its message, as `call_failed`. An error of a
-   * sink or a source ends the func, which throws it on, and the caller then discards what it wrote.
+   * It returns a scalar result, or 0 for a func without a result. It adds a result in memory to `call.out`,
+   * and returns its offset there. An error that is not a CallError fails the call with its message, as
+   * `call_failed`. An error of a sink or a source ends the func, which throws it on, and the caller then
+   * discards what it wrote.
    */
   call(member: number, args: readonly Arg[], call: Call): Scalar;
 }
 
 /**
- * What a call may use, and what it spent. Keep one and call with it again:
+ * What a call may use, and what it spent. Keep one, and reset its `out` before each call:
  *
  * ```ts
- * const call = new Call(new Arena());
+ * call.out.reset();
+ * const reply = client.greet(user, call);
  * ```
+ *
+ * A call adds a result in memory to `out`, so earlier results stay until you reset it.
  */
 export class Call {
-  /** The arena of the result. It is empty when a call starts, and the implementation may use its free space while it runs. */
+  /** The arena that takes a result in memory. The implementation may use its free space while it runs. */
   readonly out: Arena;
   /**
    * The limits of each call, or undefined for those that `Limits.untrusted` gives for the size of its
@@ -296,10 +301,26 @@ export class Call {
     this.limits = limits;
   }
 
-  /** Readies the call for the next one, as a client does: `out` is empty, and nothing is spent. */
-  clear(): void {
-    this.out.reset();
+  /**
+   * Calls `member` of `implementation` with `args`, as a generated client does. It returns the scalar, or
+   * the offset in `out` of a result in memory. A call that throws adds nothing to `out`.
+   *
+   * During the call, resetting `out` throws, and so does truncating it below its length at the start.
+   */
+  run(implementation: Implementation, member: number, args: readonly Arg[]): Scalar {
+    const { out } = this;
+    const { length, open } = out;
     this.spent = NOTHING;
+    const outer = out.hold();
+    let failed = true;
+    try {
+      const result = implementation.call(member, args, this);
+      failed = false;
+      return result;
+    } finally {
+      out.release(outer, open);
+      if (failed) out.rewind(length);
+    }
   }
 }
 
@@ -424,22 +445,28 @@ export abstract class Client {
     this.#bound = bind([{ interface: x, members: x.members.map((_, i) => i) }], [implementation])[0]!;
   }
 
-  /** Clears `call` and calls `member` with it. */
+  /** Calls `member` with `call`, and returns its scalar, or the offset of its result in `call.out`. */
   protected $call(member: number, args: readonly Arg[], call: Call): Scalar {
-    call.clear();
     const { implementation, members } = this.#bound;
-    const r = implementation.call(members[member]!, args, call);
+    const r = call.run(implementation, members[member]!, args);
     const { type } = this.#interface.members[member]!;
     if (type !== undefined && argKind(type) === "scalar") checkScalar(type, r);
     return r;
   }
 }
 
-/** Allocates the result of a call, a pointer to what `make` allocates, for generated code. */
+/** Allocates the result of a call, a pointer to what `make` allocates, and returns its offset, for generated code. */
 export function returns<T>(call: Call, type: Field<T>, make: (out: Arena) => Write<T>): Scalar {
   const at = call.out.alloc(type.size, type.align);
   type.write(call.out, at, make(call.out));
-  return 0;
+  return at;
+}
+
+/** Allocates the result of a call, a value that `fill` writes, and returns its offset, for generated code. */
+export function fills<T>(call: Call, type: Type<T>, fill: (out: Read<T>) => void): Scalar {
+  const at = call.out.alloc(type.size, type.align);
+  fill(type.read(call.out, at));
+  return at;
 }
 
 /** The value of `type` at `view`, for generated code. */

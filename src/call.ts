@@ -1,5 +1,5 @@
 // The calls that a render makes (laze spec/template.md Calls, spec/program.md Host calls).
-import { Arena, RESERVED, View } from "./arena.ts";
+import { Arena, View } from "./arena.ts";
 import { copyTo } from "./copy.ts";
 import { TooLargeError, ValidateError } from "./errors.ts";
 import { Out, quote } from "./escape.ts";
@@ -200,11 +200,10 @@ export class Calls {
     }
     const call = this.#call;
     call.limits = limits;
-    call.clear();
     let result: Scalar = 0;
     let failed: { readonly error: unknown } | undefined;
     try {
-      result = c.implementation.call(c.member, args, call);
+      result = call.run(c.implementation, c.member, args);
     } catch (error) {
       failed = { error };
     }
@@ -517,7 +516,7 @@ export class Calls {
   }
 
   /**
-   * Sets to to the result of a call of c: x, or the value at RESERVED of the callee's out, which is
+   * Sets to to the result of a call of c: x, or the value at the offset x of the callee's out, which is
    * validated first. A value in memory moves to the results kept. A scalar or a text is given as itself, a
    * string copied in. It returns false if the run stopped.
    */
@@ -531,29 +530,29 @@ export class Calls {
     const { linked, index } = b.typeOf(d);
     // Flags are an object, which is read in memory.
     if (c.scalar && kind !== NODE_KIND_FLAGS) return scalarSlot(b, d, x, to) ? this.#given(0) : this.#stop("call_failed", "its result is not a value of its type");
-    if (c.scalar) storeScalar(b, d, x, out);
+    const from = c.scalar ? storeScalar(b, d, x, out) : offsetOf(x);
     const mem = out.bytes;
     // A result in memory is held with the results kept until it moves there.
     if (!m.fits(mem.length)) return false;
     const v = validatorOf(m.work);
     let size: number;
     try {
-      size = v.value(linked, index, mem, RESERVED, m.rest);
+      size = v.value(linked, index, mem, from, m.rest);
     } catch (e) {
       if (e instanceof ValidateError) return this.#stop("call_failed", `its result is not valid: ${e.message}`);
       throw e;
     }
     const { span } = v;
     if (kind === NODE_KIND_STRING || kind === NODE_KIND_TRUSTED) {
-      const at = out.data.getUint32(RESERVED, true);
-      const n = out.data.getUint32(RESERVED + 4, true);
+      const at = out.data.getUint32(from, true);
+      const n = out.data.getUint32(from + 4, true);
       // The result and its copy are both held until the call ends.
       return m.fits(mem.length + n) && this.#giveText(mem, at, n, to);
     }
     // The result moves to the end of the results kept, as a copy of its bytes.
     kept.setMax(m.rest - out.length + kept.length);
     const at = kept.alloc(b.size[d]!, b.align[d]!);
-    copyTo(kept, at, { linked, index }, out, RESERVED);
+    copyTo(kept, at, { linked, index }, out, from);
     m.shared = kept.length;
     if (!m.fits(0)) return false;
     m.setArena(this.#memory, kept);
@@ -629,11 +628,16 @@ export function scalarSlot(b: Bundles, d: number, x: Scalar, out: Slot): boolean
   return true;
 }
 
-/** Makes x, a scalar of data node d, the one value of out. */
-export function storeScalar(b: Bundles, d: number, x: Scalar, out: Arena): void {
-  out.reset();
+/** Adds x, a scalar of data node d, to out, and returns its offset. */
+export function storeScalar(b: Bundles, d: number, x: Scalar, out: Arena): number {
   const at = out.alloc(b.size[d]!, b.align[d]!);
   putScalar(out.data, at, b.kind[d]!, b.size[d]!, x);
+  return at;
+}
+
+/** The offset of the result in memory of a call that returned `x`. Validating the value there checks it. */
+export function offsetOf(x: Scalar): number {
+  return Number(x) >>> 0;
 }
 
 /** Writes x, a scalar of a node of kind and size, at off. */

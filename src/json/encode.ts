@@ -121,11 +121,6 @@ export class Encoder {
     return this.#encode(out, b, g, mem, off, script, free);
   }
 
-  /** Whether a write is in progress, whose sink may run code that encodes. */
-  get busy(): boolean {
-    return this.#sink !== undefined;
-  }
-
   /** Writes what append does to `sink`, in pieces. */
   write(sink: (bytes: Uint8Array) => void, b: Bundles, g: number, mem: Uint8Array, off: number, free: number): string {
     this.#hold = PIECE;

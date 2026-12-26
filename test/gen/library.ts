@@ -227,14 +227,14 @@ export const Packer = new $.Interface(compiled, 0);
 /** An implementation of the interface "packer" that calls `host`, once it has checked the arguments. */
 export function implementPacker(host: Packer): $.Implementation {
   return $.implement(Packer, [
-    (args, call) => (host.pack($.at($api.Dims, args[0]!.value as $.View), $.at($api.Labels, args[1]!.value as $.View), call.out.new($api.Labels)), 0),
+    (args, call) => $.fills(call, $api.Labels, (out) => host.pack($.at($api.Dims, args[0]!.value as $.View), $.at($api.Labels, args[1]!.value as $.View), out)),
   ]);
 }
 
 /**
  * A typed client of the interface "packer", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class PackerClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -243,7 +243,6 @@ export class PackerClient extends $.Client {
 
   /** Calls the func "pack". */
   pack(dims: $api.Dims, labels: $api.Labels, call: $.Call): $api.Labels {
-    this.$call(0, [{ kind: "value", value: dims.$view }, { kind: "value", value: labels.$view }], call);
-    return $api.Labels.read(call.out, $.RESERVED);
+    return $api.Labels.read(call.out, this.$call(0, [{ kind: "value", value: dims.$view }, { kind: "value", value: labels.$view }], call) as number);
   }
 }

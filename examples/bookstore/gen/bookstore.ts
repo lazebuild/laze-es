@@ -259,14 +259,14 @@ export const Bookstore = new $.Interface(compiled, 0);
 /** An implementation of the interface "bookstore" that calls `host`, once it has checked the arguments. */
 export function implementBookstore(host: Bookstore): $.Implementation {
   return $.implement(Bookstore, [
-    (args, call) => (host.getBook($.at(GetBookRequest, args[0]!.value as $.View), call.out.new(GetBookResult)), 0),
+    (args, call) => $.fills(call, GetBookResult, (out) => host.getBook($.at(GetBookRequest, args[0]!.value as $.View), out)),
   ]);
 }
 
 /**
  * A typed client of the interface "bookstore", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class BookstoreClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -275,8 +275,7 @@ export class BookstoreClient extends $.Client {
 
   /** Calls the func "getBook". */
   getBook(request: GetBookRequest, call: $.Call): GetBookResult {
-    this.$call(0, [{ kind: "value", value: request.$view }], call);
-    return GetBookResult.read(call.out, $.RESERVED);
+    return GetBookResult.read(call.out, this.$call(0, [{ kind: "value", value: request.$view }], call) as number);
   }
 }
 
@@ -302,14 +301,14 @@ export const Shelf = new $.Interface(compiled, 1);
 /** An implementation of the interface "shelf" that calls `host`, once it has checked the arguments. */
 export function implementShelf(host: Shelf): $.Implementation {
   return $.implement(Shelf, [
-    (args, call) => (host.find($.decode(args[0]!.value as globalThis.Uint8Array), call.out.new($13)), 0),
+    (args, call) => $.fills(call, $13, (out) => host.find($.decode(args[0]!.value as globalThis.Uint8Array), out)),
   ]);
 }
 
 /**
  * A typed client of the interface "shelf", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class ShelfClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -322,7 +321,6 @@ export class ShelfClient extends $.Client {
    * The book with the path `path`, if there is one.
    */
   find(path: string, call: $.Call): $.Option<Book> {
-    this.$call(0, [{ kind: "text", value: $.encode(path) }], call);
-    return $13.read(call.out, $.RESERVED);
+    return $13.read(call.out, this.$call(0, [{ kind: "text", value: $.encode(path) }], call) as number);
   }
 }

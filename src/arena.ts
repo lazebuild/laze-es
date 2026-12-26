@@ -75,6 +75,10 @@ export class Arena {
   readonly #base: number;
   #max: number;
   #top: Arena | undefined;
+  /** The length of the values that a call in progress protects, or 0. */
+  #held = 0;
+  /** Whether the arena is the work arena of an operation in progress. */
+  #borrowed = false;
 
   /**
    * An arena that is empty, or holds the values in `bytes`, and grows to at most `max` bytes. It
@@ -186,6 +190,7 @@ export class Arena {
     const at = this.#length + (-this.#length & (align - 1));
     const end = at + size;
     const v = this.values;
+    v.lendable();
     if (end + (v !== this ? v.#length : this.#top === undefined ? 0 : this.#top.#length) > v.#max) throw new TooLargeError();
     if (end > this.#buffer.length) {
       const buffer = new Uint8Array(Math.min(v.#max, Math.max(end, this.#buffer.length * 2)));
@@ -204,8 +209,13 @@ export class Arena {
     return this.alloc(n * size, align);
   }
 
-  /** Drops every value but those the arena was made with, and ends every open builder. The buffer stays. */
+  /**
+   * Drops every value but those the arena was made with, and ends every open builder. The buffer stays.
+   * It throws if the arena is the `out` of a call in progress, or the work arena of an operation in progress.
+   */
   reset(): void {
+    this.lendable();
+    if (this.#held !== 0) throw new Error("laze: a reset of the arena that a call appends to");
     this.rewind(this.#base);
     if (this.#top !== undefined) {
       this.#top.rewind(0);
@@ -229,10 +239,55 @@ export class Arena {
     this.#max = max;
   }
 
-  /** Drops the values from `length` on. */
+  /**
+   * Drops the values from `length` on, an earlier length of the arena. It throws if the arena is the work
+   * arena of an operation in progress, or the `out` of a call in progress and `length` is below its length
+   * at the start of the call.
+   */
   truncate(length: number): void {
-    if (!(length >= this.#base && length <= this.#length)) throw new RangeError("laze: a truncation out of range");
+    this.lendable();
+    if (!(length >= Math.max(this.#held, this.#base) && length <= this.#length)) throw new RangeError("laze: a truncation out of range");
     this.rewind(length);
+  }
+
+  /** The builder started last of those open. @internal */
+  get open(): ListBuilder<unknown> | undefined {
+    return this.#top?.builder;
+  }
+
+  /**
+   * Protects the arena's values from `reset` and `truncate` until `release`. It returns the length that it
+   * replaces, for `release` to restore. @internal
+   */
+  hold(): number {
+    const outer = this.#held;
+    this.#held = this.#length;
+    return outer;
+  }
+
+  /** Ends a hold, restores `outer`, and ends the builders that were started after `open`. @internal */
+  release(outer: number, open: ListBuilder<unknown> | undefined): void {
+    this.#held = outer;
+    for (let b = this.open; b !== undefined && b !== open; b = this.open) b[Symbol.dispose]();
+  }
+
+  /**
+   * Marks the arena as the work arena of an operation. Until `giveBack`, allocating in it, dropping its
+   * values or borrowing it again throws. @internal
+   */
+  borrow(): void {
+    this.lendable();
+    this.#borrowed = true;
+  }
+
+  /** Ends what `borrow` started. @internal */
+  giveBack(): void {
+    this.#borrowed = false;
+  }
+
+  /** Throws if the arena is borrowed. @internal */
+  lendable(): void {
+    if (this.#borrowed) throw new Error("laze: a work arena used while an operation runs in it");
   }
 
   /** Ends the values at `length`. @internal */

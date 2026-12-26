@@ -37,7 +37,7 @@ export const Data = new $.Interface(compiled, 0);
 /** An implementation of the interface "data" that calls `host`, once it has checked the arguments. */
 export function implementData(host: Data): $.Implementation {
   return $.implement(Data, [
-    (_, call) => (host.site(call.out.new($shop.Site)), 0),
+    (_, call) => $.fills(call, $shop.Site, (out) => host.site(out)),
     (_, call) => $.returns(call, $shop.Tags, (out) => host.tags(out)),
   ]);
 }
@@ -45,7 +45,7 @@ export function implementData(host: Data): $.Implementation {
 /**
  * A typed client of the interface "data", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class DataClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -54,14 +54,12 @@ export class DataClient extends $.Client {
 
   /** Reads the value "site". */
   site(call: $.Call): $shop.Site {
-    this.$call(0, [], call);
-    return $shop.Site.read(call.out, $.RESERVED);
+    return $shop.Site.read(call.out, this.$call(0, [], call) as number);
   }
 
   /** Reads the value "tags". */
   tags(call: $.Call): $shop.Tags {
-    this.$call(1, [], call);
-    return $shop.Tags.read(call.out, $.RESERVED);
+    return $shop.Tags.read(call.out, this.$call(1, [], call) as number);
   }
 }
 
@@ -96,7 +94,7 @@ export function implementI18n(host: I18n): $.Implementation {
 /**
  * A typed client of the interface "i18n", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class I18nClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -105,14 +103,12 @@ export class I18nClient extends $.Client {
 
   /** Calls the func "t". */
   t(key: string, call: $.Call): string {
-    this.$call(0, [{ kind: "text", value: $.encode(key) }], call);
-    return $.string.read(call.out, $.RESERVED);
+    return $.string.read(call.out, this.$call(0, [{ kind: "text", value: $.encode(key) }], call) as number);
   }
 
   /** Calls the func "label". */
   label(i: $shop.Item, call: $.Call): $html.Html {
-    this.$call(1, [{ kind: "value", value: i.$view }], call);
-    return $html.Html.read(call.out, $.RESERVED);
+    return $html.Html.read(call.out, this.$call(1, [{ kind: "value", value: i.$view }], call) as number);
   }
 }
 
@@ -135,7 +131,7 @@ export function implementPages(host: Pages): $.Implementation {
 /**
  * A typed client of the interface "pages", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class PagesClient extends $.Client {
   constructor(implementation: $.Implementation) {

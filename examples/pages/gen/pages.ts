@@ -33,7 +33,7 @@ export function implementPages(host: Pages): $.Implementation {
 /**
  * A typed client of the interface "pages", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class PagesClient extends $.Client {
   constructor(implementation: $.Implementation) {

@@ -22,6 +22,7 @@ export {
   Client,
   decode,
   encode,
+  fills,
   implement,
   Interface,
   MAX_HEIGHT,

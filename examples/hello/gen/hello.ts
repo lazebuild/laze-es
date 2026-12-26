@@ -75,14 +75,14 @@ export const Greeter = new $.Interface(compiled, 0);
 /** An implementation of the interface "greeter" that calls `host`, once it has checked the arguments. */
 export function implementGreeter(host: Greeter): $.Implementation {
   return $.implement(Greeter, [
-    (args, call) => (host.greet($.at(User, args[0]!.value as $.View), call.out.new(Reply)), 0),
+    (args, call) => $.fills(call, Reply, (out) => host.greet($.at(User, args[0]!.value as $.View), out)),
   ]);
 }
 
 /**
  * A typed client of the interface "greeter", over any implementation of it.
  *
- * A result in memory is in `call.out`, until the next call with `call`.
+ * A method adds a result in memory to `call.out`, which the caller resets before each call.
  */
 export class GreeterClient extends $.Client {
   constructor(implementation: $.Implementation) {
@@ -91,7 +91,6 @@ export class GreeterClient extends $.Client {
 
   /** Calls the func "greet". */
   greet(who: User, call: $.Call): Reply {
-    this.$call(0, [{ kind: "value", value: who.$view }], call);
-    return Reply.read(call.out, $.RESERVED);
+    return Reply.read(call.out, this.$call(0, [{ kind: "value", value: who.$view }], call) as number);
   }
 }

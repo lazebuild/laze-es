@@ -54,6 +54,7 @@ const call = new Call(new Arena(undefined, 2 ** 20));
 /** Answers a request with the result as JSON, or with the message of the first rule that it breaks. */
 export function serve(json: string): string {
   input.reset();
+  call.out.reset();
   const request = decoder.decode(GetBookRequest, json, input);
   for (const { message } of rules.check(work, request)) return message;
   return new TextDecoder().decode(encode(work, client.getBook(request, call)));
