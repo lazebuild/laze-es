@@ -13,6 +13,8 @@ export const INVALID_COMPONENT = "laze-invalid";
 /** A growable byte buffer, appended to in place. Its capacity is explicit, and it doubles when full. */
 export class Out {
   buf: Uint8Array = new Uint8Array(0);
+  /** The numbers of `buf`. */
+  data = new DataView(this.buf.buffer);
   len = 0;
 
   /** Makes room for n more bytes. */
@@ -22,6 +24,7 @@ export class Out {
     const b = new Uint8Array(Math.max(need, 2 * this.buf.length, 256));
     b.set(this.buf.subarray(0, this.len));
     this.buf = b;
+    this.data = new DataView(b.buffer);
   }
 
   byte(c: number): void {
@@ -41,6 +44,25 @@ export class Out {
       for (let i = start; i < end; i++) b[o++] = s[i]!;
     } else b.set(s.subarray(start, end), this.len);
     this.len += n;
+  }
+
+  /** Appends bytes start to end of s, in words when they are few. */
+  words(s: DataView, start: number, end: number): void {
+    const n = end - start;
+    this.grow(n);
+    const { data, len } = this;
+    this.len += n;
+    if (n > 256) {
+      this.buf.set(new Uint8Array(s.buffer, s.byteOffset + start, n), len);
+      return;
+    }
+    if (n < 4) {
+      for (let i = 0; i < n; i++) data.setUint8(len + i, s.getUint8(start + i));
+      return;
+    }
+    // The last word may overlap the one before it.
+    for (let i = 0; i < n - 4; i += 4) data.setUint32(len + i, s.getUint32(start + i, true), true);
+    data.setUint32(len + n - 4, s.getUint32(end - 4, true), true);
   }
 
   /** Appends the decimal digits of n, a safe integer. */

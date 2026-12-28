@@ -1,6 +1,7 @@
-// JSON to values, and back.
-import { Arena } from "../src/index.ts";
-import { Decoder, encode } from "../src/json.ts";
+// JSON and both forms of CBOR to values, and back.
+import * as cbor from "../src/cbor.ts";
+import { Arena, type Value } from "../src/index.ts";
+import * as json from "../src/json.ts";
 import { build } from "../test/build.ts";
 import { bench } from "./measure.ts";
 
@@ -58,22 +59,41 @@ const inputs: Record<string, [string, unknown]> = {
   ],
 };
 
-const decoder = await Decoder.load();
+const decoder = await json.Decoder.load();
+const cborDecoder = await cbor.Decoder.load();
+const codecs: Record<string, { decoder: json.Decoder | cbor.Decoder; encode: (work: Arena, value: Value) => Uint8Array }> = {
+  JSON: { decoder, encode: json.encode },
+  "CBOR map": { decoder: cborDecoder, encode: (work, value) => cbor.encode(work, value, "map") },
+  "CBOR array": { decoder: cborDecoder, encode: (work, value) => cbor.encode(work, value, "array") },
+};
+
 const cases: Record<string, () => () => number> = {};
 for (const [size, [name, value]] of Object.entries(inputs)) {
   const type = linked.type(name)!;
-  const input = new TextEncoder().encode(JSON.stringify(value));
-  const work = new Arena();
-  const one = new Arena();
-  cases[`${size}, decode`] = () => () => decoder.decode(type, input, new Arena()).$view.arena.length;
-  cases[`${size}, decode into one arena`] = () => () => {
-    one.reset();
-    return decoder.decode(type, input, one).$view.arena.length;
-  };
-  cases[`${size}, encode`] = () => {
-    const v = decoder.decode(type, input, one);
-    return () => encode(work, v).length;
-  };
-  cases[`${size}, round trip`] = () => () => encode(work, decoder.decode(type, input, new Arena())).length;
+  const text = JSON.stringify(value);
+  for (const [codec, { decoder: d, encode }] of Object.entries(codecs)) {
+    const work = new Arena();
+    const one = new Arena();
+    const message = (): Uint8Array => encode(work, decoder.decode(type, text, new Arena()));
+    cases[`${size}, ${codec}, decode`] = () => {
+      const input = message();
+      return () => d.decode(type, input, new Arena()).$view.arena.length;
+    };
+    cases[`${size}, ${codec}, decode into one arena`] = () => {
+      const input = message();
+      return () => {
+        one.reset();
+        return d.decode(type, input, one).$view.arena.length;
+      };
+    };
+    cases[`${size}, ${codec}, encode`] = () => {
+      const v = decoder.decode(type, text, one);
+      return () => encode(work, v).length;
+    };
+    cases[`${size}, ${codec}, round trip`] = () => {
+      const input = message();
+      return () => encode(work, d.decode(type, input, new Arena())).length;
+    };
+  }
 }
 await bench(cases);

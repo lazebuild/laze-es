@@ -7,6 +7,7 @@ import { Arena, RESERVED, u8, validate, ValidateError, View, type LinkedType, ty
 import { Decoder, encode, encodeTo, find, JsonError, lineCol } from "../src/json.ts";
 import { pointer } from "../src/json/text.ts";
 import { build, buildFile } from "./build.ts";
+import { Codec, work } from "./codec.ts";
 import { files, hex, read, unhex } from "./suite.ts";
 import { release } from "../tools/gen.ts";
 
@@ -29,68 +30,28 @@ interface Case {
 }
 
 const decoder = await Decoder.load();
-const work = new Arena();
+const codec = new Codec(decoder, JsonError);
 const utf8 = new TextEncoder();
 const text = new TextDecoder();
-
-/** `run`, or the JsonError that it throws. */
-function attempt<T>(run: () => T): T | JsonError {
-  try {
-    return run();
-  } catch (e) {
-    if (e instanceof JsonError) return e;
-    throw e;
-  }
-}
 
 function failure({ code, pointer }: JsonError): Failure {
   return { code, pointer };
 }
 
-/** Gives the bytes of `input` one at a time. */
-function bytewise(input: Uint8Array): () => Uint8Array | undefined {
-  let i = 0;
-  return () => (i < input.length ? input.subarray(i, ++i) : undefined);
-}
-
-/** Decodes `input` into `arena`. A value is valid, a failure leaves the arena as it was, and a source of the text gives the same. */
+/** Decodes `input` into `arena`. */
 function decode(type: LinkedType, input: Uint8Array, arena: Arena): Value | JsonError {
-  const before = arena.bytes.slice();
-  const other = new Arena(before.slice(), arena.length + arena.free);
-  const got = attempt(() => decoder.decode(type, input, arena));
-  const sourced = attempt(() => decoder.decodeFrom(type, bytewise(input), other));
-  assert.deepEqual(other.bytes, arena.bytes, "a source gives another value");
-  if (got instanceof JsonError) {
-    assert.ok(sourced instanceof JsonError);
-    assert.deepEqual([sourced.code, sourced.offset, sourced.pointer], [got.code, got.offset, ""]);
-    assert.deepEqual(arena.bytes, before, "a failed decode changes the arena");
-    assert.equal(pointer(input, got.offset), got.pointer);
-    return got;
-  }
-  assert.equal((sourced as Value).$view.offset, got.$view.offset);
-  validate(work, got);
+  const got = codec.decode(type, input, arena);
+  if (got instanceof JsonError) assert.equal(pointer(input, got.offset), got.pointer);
   return got;
 }
 
-/** The JSON of `value`, which a sink gets too. */
+/** The JSON of `value`. */
 function encoded(value: Value): string | Failure {
-  const got = attempt(() => text.decode(encode(work, value)));
-  const pieces: string[] = [];
-  const written = attempt(() => encodeTo(work, value, (b) => void pieces.push(text.decode(b))));
-  if (got instanceof JsonError) {
-    assert.deepEqual(written, got);
-    return failure(got);
-  }
-  assert.equal(pieces.join(""), got);
-  const gone = new Error("gone");
-  let writes = 0;
-  const refuse = (): never => {
-    writes++;
-    throw gone;
-  };
-  assert.throws(() => encodeTo(work, value, refuse), gone);
-  assert.equal(writes, 1);
-  return got;
+  const got = codec.encode(
+    () => encode(work, value),
+    (sink) => encodeTo(work, value, sink),
+  );
+  return got instanceof JsonError ? failure(got) : text.decode(got);
 }
 
 function run(c: Case, typeOf: (name: string) => LinkedType): void {

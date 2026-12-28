@@ -216,6 +216,10 @@ export class Bundles {
     this.#check = new Uint32Array(count).fill(NONE);
     this.#readNodes();
     this.data = this.#dataNodes();
+    // From here on, a type that a node holds is the data node that it reaches.
+    for (const types of [this.#elem, this.#fieldType, this.#caseType]) {
+      for (let i = 0; i < types.length; i++) if (types[i] !== NONE) types[i] = this.data[types[i]!]!;
+    }
     for (let g = 0; g < count; g++) if (this.data[g] === g) this.#setLoad(g);
   }
 
@@ -428,7 +432,7 @@ export class Bundles {
 
   /** The data node of field i of record or tuple g. */
   fieldType(g: number, i: number): number {
-    return this.data[this.#fieldType[this.#fields[g]! + i]!]!;
+    return this.#fieldType[this.#fields[g]! + i]!;
   }
 
   /** The offset of field i of record or tuple g. */
@@ -438,13 +442,12 @@ export class Bundles {
 
   /** The data node of case i's payload of variant or result g, or NONE if it has none. */
   caseOf(g: number, i: number): number {
-    const c = this.#caseType[this.#cases[g]! + i]!;
-    return c === NONE ? NONE : this.data[c]!;
+    return this.#caseType[this.#cases[g]! + i]!;
   }
 
   /** The data node of the element of a list or map, or of what an option or box holds. */
   elem(g: number): number {
-    return this.data[this.#elem[g]!]!;
+    return this.#elem[g]!;
   }
 }
 
