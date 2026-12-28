@@ -1,6 +1,6 @@
 /**
  * Values as CBOR (laze spec/cbor.md), a binary format of RFC 8949. Its `Decoder`, `encode` and `encodeTo`
- * work as those of the JSON module do, and an encode also takes the `Form` of the message.
+ * work as those of the JSON module do, and an encode also takes `EncodeOptions`.
  *
  * @module
  */
@@ -16,7 +16,7 @@ import type { Read } from "./types.ts";
 export { CborError } from "./errors.ts";
 
 /**
- * How an encode writes a value. A decoder takes both forms.
+ * How a message holds a value. A decoder takes both forms.
  *
  * - `"map"` writes a record as a map from the names of its fields to their values, for a reader that may
  *   not have the schema.
@@ -24,6 +24,12 @@ export { CborError } from "./errors.ts";
  *   schema. It is smaller, and faster to write and to read.
  */
 export type Form = "map" | "array";
+
+/** How an encode writes a value. */
+export interface EncodeOptions {
+  /** The form of the message, `"map"` by default. */
+  readonly form?: Form;
+}
 
 /**
  * Decodes CBOR as values, with laze's core as a wasm module. A decoder makes one call at a time, and
@@ -83,24 +89,28 @@ export class Decoder {
   }
 }
 
-/** The encoder of `form` that `work` keeps. */
-function encoderOf(work: Arena, form: Form): CborEncoder {
-  return form === "map" ? (work.mapEncoder ??= new CborEncoder(true)) : (work.arrayEncoder ??= new CborEncoder(false));
+/** The encoder of a form that `work` keeps. */
+function encoderOf(work: Arena, { form }: EncodeOptions): CborEncoder {
+  return form === "array" ? (work.arrayEncoder ??= new CborEncoder(false)) : (work.mapEncoder ??= new CborEncoder(true));
 }
 
 /**
- * The CBOR of `value`, which is valid, in `form`. It throws a CborError if the value has none, such as a
- * list of entries that repeats a key. Such a list sorts its keys in the free space of `work`, 4 bytes for
- * each entry, and a `work` without room for them is a TooLargeError.
+ * The CBOR of `value`, which is valid. It throws a CborError if the value has none, such as a list of
+ * entries that repeats a key. Such a list sorts its keys in the free space of `work`, 4 bytes for each
+ * entry, and a `work` without room for them is a TooLargeError.
+ *
+ * ```ts
+ * const message = encode(work, book, { form: "array" });
+ * ```
  */
-export function encode(work: Arena, value: Value, form: Form): Uint8Array {
-  return encoderOf(work, form).encode(work, value);
+export function encode(work: Arena, value: Value, options: EncodeOptions = {}): Uint8Array {
+  return encoderOf(work, options).encode(work, value);
 }
 
 /**
  * Writes what `encode` gives to `sink`, in pieces of about 4 KiB. It throws what `sink` throws. On any
  * failure, what it wrote is the start of the message, which the caller discards. `sink` can't use `work`.
  */
-export function encodeTo(work: Arena, value: Value, form: Form, sink: Sink): void {
-  encoderOf(work, form).encodeTo(work, value, sink);
+export function encodeTo(work: Arena, value: Value, sink: Sink, options: EncodeOptions = {}): void {
+  encoderOf(work, options).encodeTo(work, value, sink);
 }

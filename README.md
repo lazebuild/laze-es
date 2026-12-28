@@ -122,12 +122,13 @@ import { Decoder, encode } from "@lazebuild/laze/cbor";
 
 const decoder = await Decoder.load();
 const book = decoder.decode(Book, message, arena);
-const reply = encode(work, book, "array");
+const reply = encode(work, book, { form: "array" });
 ```
 
-An encode takes the form of its message, and a decode takes both:
+An encode writes one of two forms, and a decode takes both:
 
-- `"map"` names each field, for a reader that may not have the schema. Other CBOR libraries can read it.
+- `"map"`, the default, names each field, for a reader that may not have the schema. Other CBOR libraries can
+  read it.
 - `"array"` has the fields in order without their names, for when both sides have the schema. It is the
   smallest, and the fastest to write and to read.
 

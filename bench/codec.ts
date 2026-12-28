@@ -63,8 +63,8 @@ const decoder = await json.Decoder.load();
 const cborDecoder = await cbor.Decoder.load();
 const codecs: Record<string, { decoder: json.Decoder | cbor.Decoder; encode: (work: Arena, value: Value) => Uint8Array }> = {
   JSON: { decoder, encode: json.encode },
-  "CBOR map": { decoder: cborDecoder, encode: (work, value) => cbor.encode(work, value, "map") },
-  "CBOR array": { decoder: cborDecoder, encode: (work, value) => cbor.encode(work, value, "array") },
+  "CBOR map": { decoder: cborDecoder, encode: cbor.encode },
+  "CBOR array": { decoder: cborDecoder, encode: (work, value) => cbor.encode(work, value, { form: "array" }) },
 };
 
 const cases: Record<string, () => () => number> = {};

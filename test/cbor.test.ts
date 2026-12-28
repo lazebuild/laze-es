@@ -31,8 +31,8 @@ const text = new TextDecoder();
 
 function encoded(value: Value, form: Form): string | Failure {
   const got = codec.encode(
-    () => encode(work, value, form),
-    (sink) => encodeTo(work, value, form, sink),
+    () => encode(work, value, { form }),
+    (sink) => encodeTo(work, value, sink, { form }),
   );
   return got instanceof CborError ? { code: got.code, pointer: got.pointer } : hex(got);
 }
@@ -112,7 +112,7 @@ test("a long string and long bytes are written in pieces", () => {
   const long = Buffer.concat([Uint8Array.of(0x82, 0x7a, 0, 1, 0, 0), Buffer.alloc(size, "laze"), Uint8Array.of(0x5a, 0, 1, 0, 0), Buffer.alloc(size, 0xff)]);
   const value = decoder.decode(linked.type("both")!, long, new Arena());
   const pieces: Uint8Array[] = [];
-  encodeTo(work, value, "array", (b) => void pieces.push(b.slice()));
+  encodeTo(work, value, (b) => void pieces.push(b.slice()), { form: "array" });
   assert.ok(long.equals(Buffer.concat(pieces)));
   assert.ok(Math.max(...pieces.map((p) => p.length)) <= 5 << 10);
 });
@@ -125,8 +125,8 @@ test("a record of many fields is written in pieces", () => {
   const value = jsonDecoder.decode(type, text, new Arena());
   for (const form of ["map", "array"] as const) {
     const pieces: Uint8Array[] = [];
-    encodeTo(work, value, form, (b) => void pieces.push(b.slice()));
-    assert.deepEqual(new Uint8Array(Buffer.concat(pieces)), encode(work, value, form));
+    encodeTo(work, value, (b) => void pieces.push(b.slice()), { form });
+    assert.deepEqual(new Uint8Array(Buffer.concat(pieces)), encode(work, value, { form }));
     assert.ok(Math.max(...pieces.map((p) => p.length)) <= 5 << 10);
   }
 });
@@ -143,6 +143,6 @@ test("an encode of a value that points past its arena throws", () => {
   for (const name of ["marks", "sizes", "blob", "event"]) {
     const value = { $type: linked.type(name)!, $view: new View(new Arena(bytes), 8) };
     assert.throws(() => json.encode(work, value), RangeError, name);
-    for (const form of ["map", "array"] as const) assert.throws(() => encode(work, value, form), RangeError, name);
+    for (const form of ["map", "array"] as const) assert.throws(() => encode(work, value, { form }), RangeError, name);
   }
 });
