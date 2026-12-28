@@ -80,10 +80,6 @@ export const UNREPRESENTABLE = "unrepresentable";
 const DUPLICATE_KEY = "duplicate_key";
 export const TOO_LARGE = "too_large";
 
-// What `follow` returns for a value that is a null, and for one without an encoding.
-const NULL = -1;
-const NO_ENCODING = -2;
-
 const EMPTY = new Uint8Array(0);
 const EMPTY_DATA = new DataView(new ArrayBuffer(0));
 
@@ -135,7 +131,7 @@ export abstract class Encoder {
   readonly #rune = new Uint8Array(4);
   readonly #runeData = new DataView(this.#rune.buffer);
 
-  // Results of the helpers that return two values: the offset that `deref`, `follow` and `items` reach, and
+  // Results of the helpers that return two values: the offset that `deref` and `items` reach, and
   // the package whose file has what `json` finds.
   protected at = 0;
   protected linked: { readonly file: Uint8Array; readonly data: DataView } = { file: EMPTY, data: EMPTY_DATA };
@@ -216,24 +212,19 @@ export abstract class Encoder {
 
   /** Writes what `append` does to `sink`, in pieces. */
   write(sink: Sink, b: Bundles, g: number, mem: Uint8Array, off: number, free: number): string {
-    this.sink = sink;
     const out = this.#piece;
     out.len = 0;
-    try {
-      const code = this.append(out, b, g, mem, off, free);
-      if (code === "") sink(out.buf.subarray(0, out.len));
-      return code;
-    } finally {
-      this.sink = undefined;
-    }
+    const code = this.append(out, b, g, mem, off, free, sink);
+    if (code === "") sink(out.buf.subarray(0, out.len));
+    return code;
   }
 
   /**
    * Appends the value of global id g at off of mem, valid, to out, and returns the failure's code, or ""
    * for none. On failure, out holds what was written before it. The keys of an entries list sort in
-   * `free` bytes.
+   * `free` bytes. With a sink, out holds only the last piece.
    */
-  append(out: Out, b: Bundles, g: number, mem: Uint8Array, off: number, free: number): string {
+  append(out: Out, b: Bundles, g: number, mem: Uint8Array, off: number, free: number, sink?: Sink): string {
     if (this.b !== b) {
       this.b = b;
       this.#members = this.#membersOf.get(b) ?? [];
@@ -242,6 +233,7 @@ export abstract class Encoder {
     this.mem = mem;
     this.data = new DataView(mem.buffer, mem.byteOffset, mem.byteLength);
     this.out = out;
+    this.sink = sink;
     this.#free = free;
     this.#end = 0;
     try {
@@ -271,6 +263,7 @@ export abstract class Encoder {
       // The encoder outlives the value, and must not keep its arena.
       this.mem = this.tag.file = EMPTY;
       this.data = this.tag.data = EMPTY_DATA;
+      this.sink = undefined;
     }
   }
 
@@ -413,20 +406,11 @@ export abstract class Encoder {
     this.string(file, data, p, p + data.getUint32(j + NODE_JSON_TAG + 8, true));
   }
 
-  #begin(g: number, off: number): string {
-    const t = this.#follow(g, off);
-    if (t >= 0) return this.value(t, this.at);
-    if (t === NO_ENCODING) return UNREPRESENTABLE;
-    this.null();
-    return "";
-  }
-
   /**
-   * The data node that g at off reaches through options, boxes and untagged variants, with its offset in
-   * `at`. It is NULL for a none and for an untagged case without a payload, and NO_ENCODING if one of them
-   * is in a some, where it would decode as the outer none.
+   * Writes the value of data node g at off, or opens it, past options, boxes and untagged variants. A none
+   * and an untagged case without a payload are a null, which in a some would decode as the outer none.
    */
-  #follow(g: number, off: number): number {
+  #begin(g: number, off: number): string {
     const { b } = this;
     let some = false;
     this.untagged = NONE;
@@ -437,7 +421,7 @@ export abstract class Encoder {
           g = b.elem(g);
           continue;
         case 18 satisfies typeof NODE_KIND_OPTION:
-          if (this.mem[off] === 0) return some ? NO_ENCODING : NULL;
+          if (this.mem[off] === 0) return this.#none(some);
           some = true;
           off += b.align[g]!;
           g = b.elem(g);
@@ -446,7 +430,7 @@ export abstract class Encoder {
           if (!this.has(g, NODE_JSON_UNTAGGED)) break;
           const i = this.disc(g, off);
           const p = b.caseOf(g, i);
-          if (p === NONE) return some ? NO_ENCODING : NULL;
+          if (p === NONE) return this.#none(some);
           this.untagged = g;
           this.untaggedCase = i;
           off += b.align[g]!;
@@ -454,10 +438,15 @@ export abstract class Encoder {
           continue;
         }
       }
-      this.at = off;
-      return g;
+      return this.value(g, off);
     }
     throw new Error("laze: an option chain longer than the value");
+  }
+
+  #none(some: boolean): string {
+    if (some) return UNREPRESENTABLE;
+    this.null();
+    return "";
   }
 
   /** Opens a container. Each is a level of the value, so a valid value has at most MAX_DEPTH open. */

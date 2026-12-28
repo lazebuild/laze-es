@@ -12,7 +12,7 @@ interface Open {
 
 const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
-/** The RFC 6901 pointer of the item due at data[end], which is where an encode that wrote data[0:end] failed. */
+/** The RFC 6901 pointer of the value due at data[end], which is where an encode that wrote data[0:end] failed. */
 export function pointer(data: Uint8Array, end: number): string {
   const open: Open[] = [];
   for (let at = 0; at < end; ) {
@@ -39,5 +39,5 @@ export function pointer(data: Uint8Array, end: number): string {
     // The item is whole, and so is each container that it ends.
     while ((top = open.at(-1)) !== undefined && ++top.done === top.count) open.pop();
   }
-  return open.map(({ isMap, done, key }) => (isMap ? (done % 2 === 0 ? "" : `/${key}`) : `/${done}`)).join("");
+  return open.map(({ isMap, done, key }) => `/${isMap ? key : done}`).join("");
 }

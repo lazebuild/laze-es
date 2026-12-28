@@ -208,22 +208,11 @@ export class JsonEncoder extends Encoder {
     const { out } = this;
     this.separate();
     const k = this.b.kind[g]!;
-    switch (k) {
-      case 12 satisfies typeof NODE_KIND_STRING:
-      case 11 satisfies typeof NODE_KIND_CHAR:
-        this.leaf(g, off);
-        break;
-      case 7 satisfies typeof NODE_KIND_S64:
-      case 8 satisfies typeof NODE_KIND_U64:
-        out.byte(34);
-        appendDigits(out, this.word(off), k === NODE_KIND_U64);
-        out.byte(34);
-        break;
-      default:
-        out.byte(34);
-        this.leaf(g, off);
-        out.byte(34);
-    }
+    const isText = k === NODE_KIND_STRING || k === NODE_KIND_CHAR;
+    if (!isText) out.byte(34);
+    if (k === NODE_KIND_S64 || k === NODE_KIND_U64) appendDigits(out, this.word(off), k === NODE_KIND_U64);
+    else this.leaf(g, off);
+    if (!isText) out.byte(34);
     out.byte(58);
   }
 

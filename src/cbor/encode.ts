@@ -149,7 +149,9 @@ export class CborEncoder extends Encoder {
           head(out, UINT, set);
           return "";
         }
-        head(out, ARRAY, ones(set));
+        let n = 0;
+        for (let x = set; x !== 0; x &= x - 1) n++;
+        head(out, ARRAY, n);
         this.flagNames(g, set);
         return "";
       }
@@ -178,7 +180,11 @@ export class CborEncoder extends Encoder {
           return this.openRecord(g, off, NONE, NONE);
         }
         let n = b.fieldCount[g]!;
-        while (n > 0 && this.#isAbsent(g, off, n - 1)) n--;
+        // The nones at its end are left out.
+        for (; n > 0; n--) {
+          const t = this.deref(b.fieldType(g, n - 1), off + b.fieldOffset(g, n - 1));
+          if (b.kind[t] !== NODE_KIND_OPTION || this.mem[this.at] !== 0) break;
+        }
         head(out, ARRAY, n);
         return this.openTuple(g, off, n);
       }
@@ -218,13 +224,6 @@ export class CborEncoder extends Encoder {
       if (b.kind[p] === NODE_KIND_LIST) return i;
     }
     return this.classCase(g, CLASS_ARRAY);
-  }
-
-  /** Whether field i of the record of data node r at off is a none. */
-  #isAbsent(r: number, off: number, i: number): boolean {
-    const { b } = this;
-    const t = this.deref(b.fieldType(r, i), off + b.fieldOffset(r, i));
-    return b.kind[t] === NODE_KIND_OPTION && this.mem[this.at] === 0;
   }
 
   protected separate(): void {}
@@ -300,11 +299,4 @@ function head64(out: Out, first: number, hi: number, lo: number): void {
   data.setUint32(len + 1, hi);
   data.setUint32(len + 5, lo);
   out.len = len + 9;
-}
-
-/** The number of bits set in x. */
-function ones(x: number): number {
-  let n = 0;
-  for (; x !== 0; x &= x - 1) n++;
-  return n;
 }
