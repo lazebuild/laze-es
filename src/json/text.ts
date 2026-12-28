@@ -1,4 +1,6 @@
 // Places in JSON text.
+import { escapeToken } from "../codec/pointer.ts";
+
 /** The RFC 6901 pointer of the value that text[0:end], JSON so far, ends at. It is at most MAX_DEPTH deep, as it is before any failure. */
 export function pointer(text: Uint8Array, end: number): string {
   // Each open level's segment: -1 for none, -2 - k for the key whose quote is at k, or an index.
@@ -144,9 +146,4 @@ function skipValue(text: Uint8Array, i: number): number {
     }
   }
   return i;
-}
-
-/** `s`, a key, in an RFC 6901 pointer. */
-export function escapeToken(s: string): string {
-  return s.replaceAll("~", "~0").replaceAll("/", "~1");
 }

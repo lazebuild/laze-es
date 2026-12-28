@@ -1,6 +1,7 @@
 // What a render writes (laze spec/program.md Templates): its output through the escapers, its JSON
 // holes, and the reports of its filters.
 import type { View } from "./arena.ts";
+import { TOO_LARGE } from "./codec/encode.ts";
 import { append, appendJSONString, appendScript, jsonStringLength, length, most, Out, quote, scriptLength } from "./escape.ts";
 import {
   BUILTIN_TO_DOUBLE,
@@ -22,7 +23,7 @@ import {
   ESCAPER_VERBATIM,
 } from "./gen/program.consts.ts";
 import * as w from "./int64.ts";
-import { Encoder, TOO_LARGE } from "./json/encode.ts";
+import { JsonEncoder } from "./json/encode.ts";
 import { appendInt, floatText } from "./json/num.ts";
 import type { Sink, Values } from "./link.ts";
 import { STOP_ARENA, STOP_REFUSED, STOP_RENDER, type Machine } from "./machine.ts";
@@ -81,7 +82,7 @@ export class Render {
   written = 0;
   /** The define calls open whose output is held, as a value. */
   held = 0;
-  readonly #encoder = new Encoder();
+  readonly #encoder = new JsonEncoder(true);
   /** The text of a number, with its quotes. */
   readonly #text = new Out();
   readonly #value = new Slot();
@@ -327,7 +328,7 @@ export class Render {
     const { linked, index } = b.typeOf(s.a);
     const size = validatorOf(m.work).value(linked, index, mem, s.lo);
     if (!m.payBytes(size) || !this.#pay(n) || !m.fits(n)) return false;
-    this.#encoder.append(this.out, b, s.a, mem, s.lo, true, m.rest);
+    this.#encoder.append(this.out, b, s.a, mem, s.lo, m.rest);
     return this.flush(false);
   }
 }

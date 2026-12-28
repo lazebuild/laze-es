@@ -1,4 +1,5 @@
 // The paths of a check (laze spec/rules.md Paths), from its frames.
+import { escapeToken } from "./codec/pointer.ts";
 import {
   NODE_JSON_NAMES,
   NODE_JSON_REST,
@@ -8,7 +9,6 @@ import {
   NODE_KIND_STRING,
 } from "./gen/layout.consts.ts";
 import * as w from "./int64.ts";
-import { escapeToken } from "./json/text.ts";
 import { OPTION_U32 } from "./linked.ts";
 import type { Bundles } from "./load.ts";
 import { encodeRune } from "./utf8.ts";

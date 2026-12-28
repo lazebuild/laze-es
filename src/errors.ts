@@ -22,3 +22,29 @@ export class ValidateError extends Error {
     this.offset = offset;
   }
 }
+
+/** What a codec could not decode or encode. */
+class CodecError extends Error {
+  /** The failure, such as `wrong_type`. */
+  readonly code: string;
+  /** The byte offset of the value at fault, in the message decoded, or in the one that an encode wrote. */
+  readonly offset: number;
+  /**
+   * The RFC 6901 pointer of the value at fault. `decodeFrom` keeps no message to find it in, and leaves
+   * it empty.
+   */
+  readonly pointer: string;
+
+  constructor(code: string, offset: number, pointer: string) {
+    super(`${code} at ${JSON.stringify(pointer)} (offset ${offset})`);
+    this.code = code;
+    this.offset = offset;
+    this.pointer = pointer;
+  }
+}
+
+/** A value that JSON can't be decoded to or encoded from. Its `code` is one of laze spec/json.md. */
+export class JsonError extends CodecError {}
+
+/** A value that CBOR can't be decoded to or encoded from. Its `code` is one of laze spec/cbor.md. */
+export class CborError extends CodecError {}

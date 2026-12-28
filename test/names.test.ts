@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { Arena } from "../src/index.ts";
 import { Layout } from "../src/gen/layout.ts";
 import { encode } from "../src/json.ts";
-import { nameHash } from "../src/json/encode.ts";
+import { nameHash } from "../src/codec/encode.ts";
 import { build } from "./build.ts";
 import { read } from "./suite.ts";
 

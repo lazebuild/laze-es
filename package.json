@@ -13,6 +13,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./json": "./dist/json.js",
+    "./cbor": "./dist/cbor.js",
     "./schema": "./dist/schema.js",
     "./program": "./dist/program.js",
     "./html": "./dist/html.js",

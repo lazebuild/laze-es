@@ -16,7 +16,6 @@ export interface Region {
 /** What a module exports. */
 interface Exports {
   readonly memory: WebAssembly.Memory;
-  _initialize(): void;
   /** Takes the old region's place and size, an alignment, and the new size. */
   cabi_realloc(...params: number[]): number;
   readonly [name: `${string}#${string}`]: (...params: number[]) => number;
@@ -67,24 +66,11 @@ export class Guest {
   #lists = new Map<Linked, { region: Region; count: number }>();
 
   constructor(module: WebAssembly.Module) {
-    const clear = (at: number, n: number): number => {
-      this.memory.fill(0, at, at + n);
-      return 0;
-    };
-    // The module links the environment and the clock for its panics and its hash maps, and neither
-    // reaches a result.
     const wasi = {
-      environ_get: () => 0,
-      environ_sizes_get: (count: number, size: number) => clear(count, 4) + clear(size, 4),
-      clock_time_get: (_id: number, _precision: bigint, to: number) => clear(to, 8),
       fd_write: (fd: number, iovs: number, n: number, written: number) => this.#transfer(fd, iovs, n, written, (port, bytes) => this.#write(fd, port, bytes)),
       fd_read: (fd: number, iovs: number, n: number, read: number) => this.#transfer(fd, iovs, n, read, (port, bytes) => this.#read(fd, port, bytes)),
-      proc_exit: (code: number) => {
-        throw new Error(`laze: the module exited with ${code}`);
-      },
     };
     this.#exports = new WebAssembly.Instance(module, { wasi_snapshot_preview1: wasi }).exports as unknown as Exports;
-    this.#exports._initialize();
   }
 
   /** Runs `move` over each of the n buffers at `iovs` until one is not filled, and stores the sum of what it moved at `total`. */

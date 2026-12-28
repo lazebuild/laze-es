@@ -11,8 +11,8 @@
 </div>
 
 Laze keeps the values of a request in an arena, a buffer with a byte limit. A schema gives their types
-and their rules, and generated code reads and writes each field where it is. A value decoded from JSON is
-checked and rendered as HTML as the bytes that it is, without a conversion.
+and their rules, and generated code reads and writes each field where it is. A value decoded from JSON or
+CBOR is checked and rendered as HTML as the bytes that it is, without a conversion.
 
 laze-es has no dependencies. It runs in Node 22.18 or later, in browsers and in workers.
 
@@ -111,6 +111,31 @@ for (const { familyName } of book.authors) console.log(familyName);
 
 [The guide](templates/ts/README.md) has every type of a schema, and how to read and write it.
 
+## CBOR
+
+`@lazebuild/laze/cbor` reads and writes a value as CBOR (RFC 8949), a compact binary format with libraries in
+most languages. A string comes after its length and is copied whole, and a number is binary, so no digits are
+parsed. It has a `Decoder`, `encode` and `encodeTo`, as `@lazebuild/laze/json` does:
+
+```ts
+import { Decoder, encode } from "@lazebuild/laze/cbor";
+
+const decoder = await Decoder.load();
+const book = decoder.decode(Book, message, arena);
+const reply = encode(work, book, { form: "array" });
+```
+
+An encode writes one of two forms, and a decode takes both:
+
+- `"map"`, the default, names each field, for a reader that may not have the schema. Other CBOR libraries can
+  read it.
+- `"array"` has the fields in order without their names, for when both sides have the schema. It is the
+  smallest, and the fastest to write and to read.
+
+A decode takes no CBOR tags. Some libraries write them by default, such as for a `Uint8Array` or a `Map`, so
+turn them off to encode a message for Laze. Give a large integer key as a BigInt, because some libraries write a
+large number as a float, which a key can't be.
+
 ## Interfaces
 
 A schema declares funcs too, in interfaces. For `greeter`, the generated code has the interface `Greeter`,
@@ -188,13 +213,14 @@ The library documents each of its modules in its types, so an editor shows it:
 
 - `@lazebuild/laze`: arenas, lists, validation, copies and interfaces
 - `@lazebuild/laze/json`: the JSON codec
+- `@lazebuild/laze/cbor`: the CBOR codec
 - `@lazebuild/laze/program`: rules, templates and their limits
 - `@lazebuild/laze/html`: text that is safe in a web page
 - `@lazebuild/laze/schema`: the schema and template compilers
 
 [The guide](templates/ts/README.md) describes the generated code, and
-[the specification](https://github.com/lazebuild/laze/tree/main/spec) has schemas, layouts, JSON, rules and
-templates.
+[the specification](https://github.com/lazebuild/laze/tree/main/spec) has schemas, layouts, JSON, CBOR, rules
+and templates.
 
 ## Development
 

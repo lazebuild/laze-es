@@ -8,9 +8,13 @@ import * as w from "../int64.ts";
 export function appendInt(out: Out, x: w.Words, unsigned: boolean): void {
   const safe = isSafe(x, unsigned);
   if (!safe) out.byte(34);
-  out.grow(21);
-  out.len = w.format(out.buf, out.len, x, unsigned);
+  appendDigits(out, x, unsigned);
   if (!safe) out.byte(34);
+}
+
+export function appendDigits(out: Out, x: w.Words, unsigned: boolean): void {
+  out.grow(20);
+  out.len = w.format(out.buf, out.len, x, unsigned);
 }
 
 /** Whether x is at most 2^53 - 1 in magnitude. */

@@ -1,6 +1,7 @@
 import { ListBuilder, MapBuilder } from "./builder.ts";
 import { TooLargeError } from "./errors.ts";
-import type { Encoder } from "./json/encode.ts";
+import type { CborEncoder } from "./cbor/encode.ts";
+import type { JsonEncoder } from "./json/encode.ts";
 import { Box, List, Str, u8, type Read, type Type, type U8 } from "./types.ts";
 import { utf8Length } from "./utf8.ts";
 import type { Validator } from "./validate.ts";
@@ -64,8 +65,12 @@ export class Arena {
   /** What validating with this work arena keeps from one call to the next. @internal */
   validator: Validator | undefined;
 
-  /** What encoding JSON with this work arena keeps from one call to the next. @internal */
-  encoder: Encoder | undefined;
+  /** What encoding with this work arena keeps from one call to the next, for JSON and for each form of CBOR. @internal */
+  jsonEncoder: JsonEncoder | undefined;
+  /** @internal */
+  mapEncoder: CborEncoder | undefined;
+  /** @internal */
+  arrayEncoder: CborEncoder | undefined;
 
   /** What running programs in this work arena keeps from one run to the next. @internal */
   program: unknown;
