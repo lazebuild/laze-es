@@ -228,12 +228,13 @@ export class Calls {
     return true;
   }
 
-  /** Stops the run at the call, with a code and a message. */
-  #stop(code: string, message: string): false {
+  /** Stops the run at the call, with a code and a message, and the error that the call threw, if it did. */
+  #stop(code: string, message: string, error?: unknown): false {
     const m = this.#m;
     m.stop = STOP_CALL;
     m.code = code;
     m.message = message;
+    m.error = error;
     return false;
   }
 
@@ -252,11 +253,11 @@ export class Calls {
         m.stop = STOP_ARENA;
         return false;
       case "busy":
-        return this.#stop(e.code, "the implementation is in another call");
+        return this.#stop(e.code, "the implementation is in another call", error);
       case "refused":
-        return this.#stop(e.code, "a sink or a source refused");
+        return this.#stop(e.code, "a sink or a source refused", error);
     }
-    return this.#stop(e.code, e.detail);
+    return this.#stop(e.code, e.detail, error);
   }
 
   /**

@@ -261,7 +261,8 @@ export function instantiate(set: TemplateSet, ...implementations: readonly Imple
 
 /**
  * Why a render failed, and where: the label of a source, and the line and column in it, both from 1, or
- * 0 for an error at no place, such as an argument that the render was not given.
+ * 0 for an error at no place, such as an argument that the render was not given. Its cause is the error
+ * that host code threw, if a call of it failed the render.
  */
 export class RenderError extends Error {
   readonly label: string;
@@ -275,8 +276,8 @@ export class RenderError extends Error {
   spent: Spent = NOTHING;
 
   /** @internal */
-  constructor(detail: string, limit?: Limit, { label, line, col }: Place = { label: "", line: 0, col: 0 }) {
-    super(line === 0 ? detail : `${label}:${line}:${col}: ${detail}`);
+  constructor(detail: string, limit?: Limit, { label, line, col }: Place = { label: "", line: 0, col: 0 }, options?: ErrorOptions) {
+    super(line === 0 ? detail : `${label}:${line}:${col}: ${detail}`, options);
     this.label = label;
     this.line = line;
     this.col = col;
@@ -476,7 +477,8 @@ export class Export implements Implementation {
     if (!ran) return new RenderError(limited!, limited);
     const here = m.stop === STOP_COST || m.stop === STOP_MEMORY || m.stop === STOP_RENDER;
     const at = placeOf(set.program, here ? positionOf(set.program, m.fn, m.pc) : m.pos);
-    return new RenderError(limited ?? (m.stop === STOP_CALL ? `${m.code}: ${callees[m.host]!.name}: ${m.message}` : m.message), limited, at);
+    if (m.stop === STOP_CALL) return new RenderError(`${m.code}: ${callees[m.host]!.name}: ${m.message}`, undefined, at, m.error === undefined ? undefined : { cause: m.error });
+    return new RenderError(limited ?? m.message, limited, at);
   }
 }
 
