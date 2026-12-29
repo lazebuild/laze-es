@@ -56,7 +56,7 @@ export const {{ pascal(k) }} = $.declared({{ texpr(i) }}, compiled, {{ i }});
         {% end %}
     {% end %}
 {% if size(gen.input.layout.interfaces) > 0 %}{{ interfaces() }}{% end %}{% end %}
-{# The class of struct i. #}
+{# The class of struct i. A constant beside it has "$" and a digit first, which no alias of an import has. #}
 {% define struct(i: s64) %}
     {% let t = gen.input.layout.types[i] %}
     {% let g = gen.input.nodes[i] %}
@@ -102,7 +102,7 @@ export class {{ n }} extends $.Struct {
 
   /** The value's case. */
   get $case(): {{ g.names.map(c, strings.quote(c)).join(" | ") }} {
-    return $.caseOf($cases{{ i }}, this.$arena.data.get{{ disc }}(this.$offset{{ le }}));
+    return $.caseOf(${{ i }}Cases, this.$arena.data.get{{ disc }}(this.$offset{{ le }}));
   }
         {% if size(inits) > 0 %}
 
@@ -147,7 +147,7 @@ export class {{ n }} extends $.Struct {
 }
     {% if t.kind in ["variant", "result"] %}
 
-const $cases{{ i }} = [{{ g.names.map(c, strings.quote(c)).join(", ") }}] as const;
+const ${{ i }}Cases = [{{ g.names.map(c, strings.quote(c)).join(", ") }}] as const;
     {% end %}
 {% end %}
 {# The index of the name c in names. #}

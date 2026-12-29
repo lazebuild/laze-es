@@ -191,7 +191,7 @@ export class GetBookResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases6, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($6Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -230,7 +230,7 @@ export class GetBookResult extends $.Struct {
   }
 }
 
-const $cases6 = ["ok", "error"] as const;
+const $6Cases = ["ok", "error"] as const;
 
 
 const $13 = $.option(Book);

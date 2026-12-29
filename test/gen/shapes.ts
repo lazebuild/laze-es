@@ -71,7 +71,7 @@ export class Found extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases2, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($2Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -112,7 +112,7 @@ export class Found extends $.Struct {
   }
 }
 
-const $cases2 = ["ok", "error"] as const;
+const $2Cases = ["ok", "error"] as const;
 
 /** The record "keys". */
 export class Keys extends $.Struct {
@@ -331,7 +331,7 @@ export class Status extends $.Struct {
 
   /** The value's case. */
   get $case(): "active" | "moved" | "held" {
-    return $.caseOf($cases7, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($7Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -376,7 +376,7 @@ export class Status extends $.Struct {
   }
 }
 
-const $cases7 = ["active", "moved", "held"] as const;
+const $7Cases = ["active", "moved", "held"] as const;
 
 
 const $33 = $.box(Rack);

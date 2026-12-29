@@ -640,7 +640,7 @@ export class RuleEntry extends $.Struct {
 
   /** The value's case. */
   get $case(): "call" | "inline" {
-    return $.caseOf($cases45, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($45Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -681,7 +681,7 @@ export class RuleEntry extends $.Struct {
   }
 }
 
-const $cases45 = ["call", "inline"] as const;
+const $45Cases = ["call", "inline"] as const;
 
 /** The record "ruleParam". */
 export class RuleParam extends $.Struct {
@@ -907,7 +907,7 @@ export class Type extends $.Struct {
 
   /** The value's case. */
   get $case(): "bool" | "s8" | "u8" | "s16" | "u16" | "s32" | "u32" | "s64" | "u64" | "f32" | "f64" | "char" | "string" | "list" | "record" | "tuple" | "variant" | "enum" | "option" | "box" | "result" | "map" | "flags" | "rule" | "trusted" | "sink" | "source" | "func" | "interface" | "world" | "reference" {
-    return $.caseOf($cases55, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($55Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -1352,7 +1352,7 @@ export class Type extends $.Struct {
   }
 }
 
-const $cases55 = ["bool", "s8", "u8", "s16", "u16", "s32", "u32", "s64", "u64", "f32", "f64", "char", "string", "list", "record", "tuple", "variant", "enum", "option", "box", "result", "map", "flags", "rule", "trusted", "sink", "source", "func", "interface", "world", "reference"] as const;
+const $55Cases = ["bool", "s8", "u8", "s16", "u16", "s32", "u32", "s64", "u64", "f32", "f64", "char", "string", "list", "record", "tuple", "variant", "enum", "option", "box", "result", "map", "flags", "rule", "trusted", "sink", "source", "func", "interface", "world", "reference"] as const;
 
 /** The record "variantCase". */
 export class VariantCase extends $.Struct {

@@ -50,7 +50,7 @@ export class Item extends $.Struct {
 
   /** The value's case. */
   get $case(): "book" | "note" {
-    return $.caseOf($cases2, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($2Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -89,7 +89,7 @@ export class Item extends $.Struct {
   }
 }
 
-const $cases2 = ["book", "note"] as const;
+const $2Cases = ["book", "note"] as const;
 
 /** The record "parcel". */
 export class Parcel extends $.Struct {

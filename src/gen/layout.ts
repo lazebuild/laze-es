@@ -322,7 +322,7 @@ export class NodeBase extends $.Struct {
 
   /** The value's case. */
   get $case(): "alias" | "refines" | "import" {
-    return $.caseOf($cases7, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($7Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -379,7 +379,7 @@ export class NodeBase extends $.Struct {
   }
 }
 
-const $cases7 = ["alias", "refines", "import"] as const;
+const $7Cases = ["alias", "refines", "import"] as const;
 
 /** A part of a record or tuple that validation visits. */
 export class NodeCheck extends $.Struct {
@@ -714,7 +714,7 @@ export class NodeShape extends $.Struct {
 
   /** The value's case. */
   get $case(): "leaf" | "labels" | "elem" | "record" | "variant" | "base" {
-    return $.caseOf($cases15, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($15Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -801,7 +801,7 @@ export class NodeShape extends $.Struct {
   }
 }
 
-const $cases15 = ["leaf", "labels", "elem", "record", "variant", "base"] as const;
+const $15Cases = ["leaf", "labels", "elem", "record", "variant", "base"] as const;
 
 /** The payloads of a variant or result. */
 export class NodeVariant extends $.Struct {
