@@ -30,7 +30,7 @@ import type { Limits } from "./limits.ts";
 import { Call, CallError, isScalar, type Arg, type ArgKind, type Implementation, type Scalar, type Sink, type Values } from "./link.ts";
 import { NONE, type Bundles } from "./load.ts";
 import { decode, MAX_SOMES, STOP_ARENA, STOP_AT, STOP_CALL, STOP_COST, STOP_MEMORY, type Machine } from "./machine.ts";
-import { Render } from "./render.ts";
+import { CHUNK, Render } from "./render.ts";
 import {
   cp,
   isMapKind,
@@ -121,11 +121,13 @@ export class Calls {
     this.#m.setArena(k, this.#kept);
   }
 
-  /** Writes the output of a call in a hole into the render's own, within the bytes of output left. */
+  /** Writes the output of a call in a hole into the render's own, within the bytes of output left and in writes of at most CHUNK bytes. */
   readonly #through: Sink = (bytes) => {
     const { render } = this;
     if (bytes.length > render.output - render.written) this.#stopWrite();
-    this.#pass(() => render.sink(bytes));
+    this.#pass(() => {
+      for (let at = 0; at < bytes.length; at += CHUNK) render.sink(bytes.subarray(at, at + CHUNK));
+    });
     render.written += bytes.length;
   };
 

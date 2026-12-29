@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Arena, Call, CallError, encode, implement, Interface, list, returns, string, TooLargeError, type Arg, type Implementation, type Limits, type Linked, type Scalar, type Spent, u8 } from "../src/index.ts";
 import { Decoder } from "../src/json.ts";
-import { instantiate, RenderError, TemplateSet, type Export } from "../src/program.ts";
+import { CHUNK, instantiate, RenderError, TemplateSet, type Export } from "../src/program.ts";
 import { build, compiler } from "./build.ts";
 import { render } from "./host.ts";
 
@@ -160,6 +160,19 @@ test("a sink that throws ends the render with its error", () => {
     if (n < 3) assert.throws(run, gone);
     else run();
   }
+});
+
+test("what host code writes at once reaches the sink in writes of at most CHUNK bytes", () => {
+  const decls = '"h":{"$type":"interface","f":{"$type":"func","params":{"out":{"$type":"sink","of":"u8"}}}}';
+  const text = encode("0123456789".repeat(4_000));
+  const x = calling(decls, "{{ h.f() }}", ([out]) => {
+    (out!.value as (bytes: Uint8Array) => void)(text);
+    return 0;
+  });
+  const writes: Uint8Array[] = [];
+  x.render(new Arena(), 0, [{ kind: "sink", value: (b) => void writes.push(b.slice()) }]);
+  assert.deepEqual(writes.map((b) => b.length), [CHUNK, CHUNK, text.length - 2 * CHUNK]);
+  assert.deepEqual(Uint8Array.from(writes.flatMap((b) => [...b])), text);
 });
 
 test("a call passes lists, maps and boxes by handle, in memory or built", () => {
