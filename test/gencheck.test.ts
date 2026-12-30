@@ -118,6 +118,15 @@ test("the code of every package compiles, loads and imports the runtime alone", 
   });
 });
 
+test("a $doc is no directive of the compiler", async () => {
+  await inDirectory((dir) => {
+    const input = join(dir, "s.json");
+    writeFileSync(input, '{"$schema":"laze:schema","$package":"example:s","r":{"$type":"record","$doc":"@ts-expect-error","x":{"$type":"u8","$doc":" @ts-expect-error"}}}');
+    views(dir, "../../src/index.ts", input);
+    assert.equal(compile(dir), "");
+  });
+});
+
 test("code does not compile with a package that it was not generated with", async () => {
   await inDirectory((dir) => {
     const schemas = join(root, "test/schemas");

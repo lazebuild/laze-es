@@ -134,10 +134,11 @@
     : accessor(n) != ""
     ? "this.$arena.data.set" + accessor(n) + "(" + at(o) + ", x" + little(n) + ")"
     : texpr(n) + ".write(this.$arena, " + at(o) + ", x)" }}{% end %}
-{# s as a doc comment after ind: on one line, or a line for each of its lines. #}
+{# s as a doc comment after ind: on one line, or a line for each of its lines. TypeScript takes a comment of
+   one line that starts with "@ts-ignore" or "@ts-expect-error" as a directive. #}
 {% define doc(ind: string, s: string) %}{% let t = s.replace("*/", "*\\/") %}{{ t.contains("\n")
     ? ind + "/**\n" + t.split("\n").map(l, ind + (l == "" ? " *" : " * " + l)).join("\n") + "\n" + ind + " */"
-    : ind + "/** " + t + " */" }}{% end %}
+    : ind + "/** " + t.replace("@ts-", "\\@ts-") + " */" }}{% end %}
 {# The text d, or if it is empty s. #}
 {% define docor(d: string, s: string) %}{{ d == "" ? s : d }}{% end %}
 {# Every name the module declares, a line each: the name, a tab, and what it is of. #}
