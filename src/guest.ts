@@ -204,6 +204,8 @@ export class Guest {
         else core.push(p.ptr, p.length);
       }
       const pair = this.#run(`laze:lib/${name as `${string}#${string}`}`, ...core);
+      // The fds are open until the func returns.
+      this.#ports = [];
       const d = this.data;
       const result = { ptr: d.getUint32(pair, true), length: d.getUint32(pair + 4, true) };
       const refused = this.#refused as { error: unknown } | undefined;
