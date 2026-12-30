@@ -192,7 +192,7 @@ export const STOP_COST = 1;
 export const STOP_MEMORY = 2;
 /** The work arena can't hold what the run needs. */
 export const STOP_ARENA = 3;
-/** Host function `host`, called at `pos`, failed with `code` and `message`. */
+/** Host function `host`, called at `pos`, failed with `code` and `message`, and `error` if it threw one. */
 export const STOP_CALL = 4;
 /** A render stopped with `message` at the instruction running. */
 export const STOP_RENDER = 5;

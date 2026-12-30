@@ -5,7 +5,7 @@ import { Arena, Call, CallError, encode, implement, Interface, list, returns, st
 import { Decoder } from "../src/json.ts";
 import { instantiate, RenderError, TemplateSet, type Export } from "../src/program.ts";
 import { build, compiler } from "./build.ts";
-import { render } from "./host.ts";
+import { render, type Rendered } from "./host.ts";
 
 const decoder = await Decoder.load();
 const PAGE = '"page":{"$type":"interface","main":{"$type":"func","params":{"out":{"$type":"sink","of":"u8"}}}}';
@@ -110,6 +110,16 @@ test("a result that is not a value of its type fails its call", () => {
     assert.throws(() => render(calling(decls, `{{ ${call} }}`, () => 2), 0, []), { message: `s.tmpl:${want}` });
   }
   assert.throws(() => calling(`"h":{"$type":"interface","v":"bool"}`, "{{ h.v ? 1 : 2 }}", () => 2), { message: "the value h.v: call_failed: 2 is not a value of its type" });
+});
+
+test("the error of host code is in the causes of that of the render, and of instantiate for a value", () => {
+  const gone = new Error("gone");
+  const throws = (): never => {
+    throw gone;
+  };
+  const run = (member: string, expr: string): Rendered => render(calling(`"h":{"$type":"interface","f":${member}}`, `{{ ${expr} ? 1 : 0 }}`, throws), 0, []);
+  assert.throws(() => run('{"$type":"func","result":"bool"}', "h.f()"), (e) => e instanceof RenderError && e.message === "s.tmpl:2:4: call_failed: h.f: gone" && e.cause === gone);
+  assert.throws(() => run('"bool"', "h.f"), (e) => e instanceof Error && e.message === "the value h.f: call_failed: gone" && (e.cause as CallError).cause === gone);
 });
 
 test("a call spends its caller's limits", () => {
