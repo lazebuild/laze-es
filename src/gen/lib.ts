@@ -31,7 +31,7 @@ export class DecodeResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases1, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($1Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -70,7 +70,7 @@ export class DecodeResult extends $.Struct {
   }
 }
 
-const $cases1 = ["ok", "error"] as const;
+const $1Cases = ["ok", "error"] as const;
 
 /** A decoded value, as it lies in the caller's arena from `base` on. */
 export class Decoded extends $.Struct {
@@ -624,7 +624,7 @@ export class JsonEncodeResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases30, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($30Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -665,7 +665,7 @@ export class JsonEncodeResult extends $.Struct {
   }
 }
 
-const $cases30 = ["ok", "error"] as const;
+const $30Cases = ["ok", "error"] as const;
 
 /** The result "json.encodeTo.result". */
 export class JsonEncodeToResult extends $.Struct {
@@ -685,7 +685,7 @@ export class JsonEncodeToResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases35, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($35Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -714,7 +714,7 @@ export class JsonEncodeToResult extends $.Struct {
   }
 }
 
-const $cases35 = ["ok", "error"] as const;
+const $35Cases = ["ok", "error"] as const;
 
 /** The result "schemas.build.result". */
 export class SchemasBuildResult extends $.Struct {
@@ -734,7 +734,7 @@ export class SchemasBuildResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases41, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($41Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -765,7 +765,7 @@ export class SchemasBuildResult extends $.Struct {
   }
 }
 
-const $cases41 = ["ok", "error"] as const;
+const $41Cases = ["ok", "error"] as const;
 
 /** The result "templates.compile.result". */
 export class TemplatesCompileResult extends $.Struct {
@@ -785,7 +785,7 @@ export class TemplatesCompileResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases46, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($46Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -814,7 +814,7 @@ export class TemplatesCompileResult extends $.Struct {
   }
 }
 
-const $cases46 = ["ok", "error"] as const;
+const $46Cases = ["ok", "error"] as const;
 
 /** The result "templates.generate.result". */
 export class TemplatesGenerateResult extends $.Struct {
@@ -834,7 +834,7 @@ export class TemplatesGenerateResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases51, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($51Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -873,7 +873,7 @@ export class TemplatesGenerateResult extends $.Struct {
   }
 }
 
-const $cases51 = ["ok", "error"] as const;
+const $51Cases = ["ok", "error"] as const;
 
 /** The result "values.validate.result". */
 export class ValuesValidateResult extends $.Struct {
@@ -893,7 +893,7 @@ export class ValuesValidateResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases54, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($54Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -934,7 +934,7 @@ export class ValuesValidateResult extends $.Struct {
   }
 }
 
-const $cases54 = ["ok", "error"] as const;
+const $54Cases = ["ok", "error"] as const;
 
 /** The result "values.check.result". */
 export class ValuesCheckResult extends $.Struct {
@@ -954,7 +954,7 @@ export class ValuesCheckResult extends $.Struct {
 
   /** The value's case. */
   get $case(): "ok" | "error" {
-    return $.caseOf($cases58, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($58Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /** Makes the value the case `c`, with a zero payload, and returns the payload. */
@@ -983,7 +983,7 @@ export class ValuesCheckResult extends $.Struct {
   }
 }
 
-const $cases58 = ["ok", "error"] as const;
+const $58Cases = ["ok", "error"] as const;
 
 
 const $55 = $.list(Linked);

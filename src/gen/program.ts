@@ -83,7 +83,7 @@ export class Constant extends $.Struct {
 
   /** The value's case. */
   get $case(): "bool" | "int" | "uint" | "double" | "string" {
-    return $.caseOf($cases2, this.$arena.data.getUint8(this.$offset));
+    return $.caseOf($2Cases, this.$arena.data.getUint8(this.$offset));
   }
 
   /**
@@ -167,7 +167,7 @@ export class Constant extends $.Struct {
   }
 }
 
-const $cases2 = ["bool", "int", "uint", "double", "string"] as const;
+const $2Cases = ["bool", "int", "uint", "double", "string"] as const;
 
 /** The codes of the errors an expression can give, numbered from 0 (`program.md` Errors). */
 export type Error = "divisionByZero" | "modulusByZero" | "intOverflow" | "uintOverflow" | "indexOutOfBounds" | "noSuchKey" | "caseUnset" | "noneDereference" | "conversion" | "compareDepth" | "indexOutOfRange" | "substringRange";

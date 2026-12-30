@@ -134,6 +134,18 @@ test("code does not compile with a package that it was not generated with", asyn
   });
 });
 
+test("the alias of an import is apart from the names of the generated code", async () => {
+  await inDirectory((dir) => {
+    const api = join(root, "test/schemas/api.json");
+    views(dir, "../../src/index.ts", api);
+    // The variant is node 0 of its package.
+    const input = join(dir, "user.json");
+    writeFileSync(input, '{"$schema":"laze:schema","$package":"example:user","$use":{"cases0":"example:api"},"a":{"$type":"variant","of":"cases0.book","none":null}}');
+    views(dir, "../../src/index.ts", input, "-use", api);
+    assert.equal(compile(dir), "");
+  });
+});
+
 test("two schema names that make one TypeScript name are told", async () => {
   await inDirectory((dir) => {
     for (const [i, [declarations, want]] of (
