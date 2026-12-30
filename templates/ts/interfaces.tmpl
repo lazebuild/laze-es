@@ -20,7 +20,8 @@ export interface {{ n }} {
             ? "\n\nIt writes its result to `out`, and allocates what the result points to in `out.$view.arena`."
             : "\n\nIt allocates its result in `arena`.")
         : "")) }}
-  {{ m.name }}({{ (m.params.map(p, pname(p.name, m.type.hasValue()) + ": " + argtype(int(p.type))) + (!m.type.hasValue()
+            {# In a TypeScript interface new( is the signature of a constructor. #}
+  {{ m.name == "new" ? "\"new\"" : m.name }}({{ (m.params.map(p, pname(p.name, m.type.hasValue()) + ": " + argtype(int(p.type))) + (!m.type.hasValue()
       || arg(int(m.type.value())) == "scalar"
       ? []
       : inline(int(m.type.value())) != ""

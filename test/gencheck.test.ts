@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
-import { Arena, string, type DeclaredType, type FixedList, type List, type Str, type U8 } from "../src/index.ts";
+import { Arena, Call, string, type DeclaredType, type FixedList, type Implementation, type List, type Str, type U8 } from "../src/index.ts";
 import { generate, release, root, views } from "../tools/gen.ts";
 import { read } from "./suite.ts";
 
@@ -68,6 +68,17 @@ const FORWARD = {
   tree: { $type: "option", of: { $type: "map", key: "string", value: "tree" } },
   zone: { $type: "list", of: "string" },
 };
+
+test("a member of an interface may have the name new", async () => {
+  await inDirectory(async (dir) => {
+    const input = join(dir, "s.json");
+    writeFileSync(input, '{"$schema":"laze:schema","$package":"example:s","shop":{"$type":"interface","new":{"$type":"func","params":{"x":"u8"},"result":"u8"}}}');
+    views(dir, "../../src/index.ts", input);
+    assert.equal(compile(dir), "");
+    const { implementShop, ShopClient } = (await import(join(dir, "s.ts"))) as { implementShop: (host: { new: (x: number) => number }) => Implementation; ShopClient: new (i: Implementation) => { new: (x: number, call: Call) => number } };
+    assert.equal(new ShopClient(implementShop({ new: (x) => x + 1 })).new(1, new Call(new Arena())), 2);
+  });
+});
 
 test("the code of every package compiles, loads and imports the runtime alone", async () => {
   await inDirectory(async (dir) => {
