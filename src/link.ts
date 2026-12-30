@@ -355,9 +355,18 @@ export class BindError extends Error {
  * Matches the interfaces that a unit imports to the implementations `given`, and finds in them the
  * members it uses (laze spec/interface.md Instantiate). The result is in the order of `imports`. An
  * import takes the one implementation whose interface has the same package name, compatibility line and
- * name. Each member it uses must be in that interface, with an equal func hash. It throws a BindError.
+ * name. Each member it uses must be in that interface, with an equal func hash. The unit's instance, which
+ * is 1 higher than its highest implementation, must be at most `MAX_HEIGHT` high. It throws a BindError.
  */
 export function bind(imports: readonly Need[], given: readonly Implementation[]): Bound[] {
+  const bound = match(imports, given);
+  const high = bound.findIndex(({ implementation }) => implementation.height >= MAX_HEIGHT);
+  if (high >= 0) throw new BindError("instance_height", imports[high]!.interface);
+  return bound;
+}
+
+/** What `bind` finds, for implementations of any height. */
+function match(imports: readonly Need[], given: readonly Implementation[]): Bound[] {
   const used = new Set<Implementation>();
   const bound = imports.map(({ interface: want, members }) => {
     const line = lineOf(want.linked.package);
@@ -366,7 +375,6 @@ export function bind(imports: readonly Need[], given: readonly Implementation[])
     const implementation = found[0];
     if (implementation === undefined) throw new BindError("missing_interface", want);
     used.add(implementation);
-    if (implementation.height >= MAX_HEIGHT) throw new BindError("instance_height", want);
     const theirs = implementation.interface.members;
     return {
       implementation,
@@ -418,10 +426,10 @@ export abstract class Client {
   readonly #interface: Interface;
   readonly #bound: Bound;
 
-  /** A client of `implementation`, whose members `bind` finds. */
+  /** A client of `implementation`, which finds its members as `bind` does. A client is no instance, so it adds no height. */
   constructor(x: Interface, implementation: Implementation) {
     this.#interface = x;
-    this.#bound = bind([{ interface: x, members: x.members.map((_, i) => i) }], [implementation])[0]!;
+    this.#bound = match([{ interface: x, members: x.members.map((_, i) => i) }], [implementation])[0]!;
   }
 
   /** Clears `call` and calls `member` with it. */

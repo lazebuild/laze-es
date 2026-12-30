@@ -1,7 +1,7 @@
 // The limits and errors of a render and its calls.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Arena, Call, CallError, encode, implement, Interface, list, returns, string, TooLargeError, type Arg, type Implementation, type Limits, type Linked, type Scalar, type Spent, u8 } from "../src/index.ts";
+import { Arena, Call, CallError, Client, encode, implement, Interface, list, MAX_HEIGHT, returns, string, TooLargeError, type Arg, type Implementation, type Limits, type Linked, type Scalar, type Spent, u8 } from "../src/index.ts";
 import { Decoder } from "../src/json.ts";
 import { CHUNK, instantiate, RenderError, TemplateSet, type Export } from "../src/program.ts";
 import { build, compiler } from "./build.ts";
@@ -132,6 +132,19 @@ test("a call spends its caller's limits", () => {
   const streamed = chain("xxxx", "a{{ ui.ui.pad() }}");
   assert.equal(run(streamed, 0, 5), "axxxx");
   assert.throws(() => run(streamed, 0, 4), { message: "s.tmpl:1:22: the output is larger than 4 bytes" });
+});
+
+test("an instance is at most 16 high, and a client, which adds no height, calls one of any", () => {
+  const doc = `{"$schema":"laze:schema","$package":"example:set","h":{"$type":"interface","f":{"$type":"func","result":"u32"}},${PAGE},"web":{"$type":"world","imports":["h"],"exports":["page"]}}`;
+  const high = (l: Linked, height: number): Implementation => ({ ...implement(Interface.find(l, "h")!, [() => 7]), height });
+  const above = (height: number): Export => load(doc, "{% define main %}{{ h.f() }}{% end %}", "page", {}, (l) => [high(l, height)]);
+  assert.equal(render(above(MAX_HEIGHT - 1), 0, []).output, "7");
+  assert.throws(() => above(MAX_HEIGHT), { message: "instance_height: example:set h" });
+  const top = high(build(doc), MAX_HEIGHT);
+  const client = new (class extends Client {
+    f = (call: Call): Scalar => this.$call(0, [], call);
+  })(top.interface, top);
+  assert.equal(client.f(new Call(new Arena())), 7);
 });
 
 test("each call of a Call has all of its limits", () => {
